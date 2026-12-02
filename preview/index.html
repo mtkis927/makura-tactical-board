@@ -1,0 +1,4100 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="まくら戦術" />
+  <meta name="theme-color" content="#f5f5f2" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="まくら戦術" />
+
+  <title>まくら投げ戦術ボード Ver.0.59.1候補</title>
+  <style>
+    :root {
+      --bg: #f5f5f2;
+      --panel: #fffefa;
+      --text: #26313a;
+      --muted: #66717d;
+      --line: #59656f;
+      --mine: #C96A4A;
+      --enemy: #3F4852;
+      --support: #6F8F72;
+      --pillow: #2F80ED;
+      --libero-area: rgba(63, 191, 219, .18);
+      --captain-area: rgba(244, 117, 172, .16);
+      --support-area: rgba(55, 168, 91, .11);
+      --danger: #d93025;
+      --shadow: 0 7px 22px rgba(0,0,0,.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+    button { font: inherit; }
+
+    .app {
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      gap: 8px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-wrap { min-width: 0; }
+    .title { font-weight: 800; font-size: 18px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subtitle { margin-top: 3px; font-size: 11px; color: var(--muted); }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: nowrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 10px;
+      background: #e8ebee;
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 5px rgba(0,0,0,.12);
+    }
+
+    .toolbar-button {
+      border: 1px solid #d9dde2;
+      background: #fff;
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    }
+
+    .toolbar-button:active { transform: translateY(1px); }
+
+    .stage-wrap {
+      min-height: 0;
+      min-width: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .stage {
+      position: relative;
+      width: min(100%, calc((100dvh - 132px) * .82));
+      aspect-ratio: .82 / 1;
+      background: #f9fafb;
+      border: 1px solid #d9dde2;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+
+    /* tactical board geometry */
+    .court-wrap {
+      position: absolute;
+      left: 18%;
+      right: 18%;
+      top: 12%;
+      bottom: 12%;
+    }
+
+    .team-court {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 40.909%;
+      border: 2px solid var(--line);
+      background:
+        linear-gradient(to bottom, transparent 19.7%, rgba(60,70,80,.22) 20%, transparent 20.3%,
+                                  transparent 39.7%, rgba(60,70,80,.22) 40%, transparent 40.3%,
+                                  transparent 59.7%, rgba(60,70,80,.22) 60%, transparent 60.3%,
+                                  transparent 79.7%, rgba(60,70,80,.22) 80%, transparent 80.3%),
+        linear-gradient(to right, transparent 24.7%, rgba(60,70,80,.19) 25%, transparent 25.3%,
+                                    transparent 49.7%, rgba(60,70,80,.19) 50%, transparent 50.3%,
+                                    transparent 74.7%, rgba(60,70,80,.19) 75%, transparent 75.3%);
+      background-color: #f6f1e6;
+    }
+
+    .team-court.enemy { top: 0; }
+    .team-court.mine { bottom: 0; }
+
+    .center-gap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 40.909%;
+      height: 18.182%;
+      background: transparent;
+      border: 0;
+    }
+
+    .center-line {
+      display: none;
+    }
+
+    .zone {
+      position: absolute;
+      top: auto;
+      bottom: auto;
+      pointer-events: none;
+    }
+
+    /* 4.5m court: captain 2.7m (60%), neutral 0.9m, libero 0.9m */
+    .enemy-captain { left: 0; right: 0; top: 0; height: 24.545%; background: var(--captain-area); }
+    .enemy-libero { left: 0; right: 0; top: 32.727%; height: 8.182%; background: var(--libero-area); }
+    .mine-libero { left: 0; right: 0; top: 59.091%; height: 8.182%; background: var(--libero-area); }
+    .mine-captain { left: 0; right: 0; top: 75.455%; height: 24.545%; background: var(--captain-area); }
+
+    .pillow-start {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 0;
+      pointer-events: none;
+    }
+    /* 1.8m from the front edge of each 4.5m court */
+    .pillow-start.enemy { top: 24.545%; }
+    .pillow-start.mine { top: 75.455%; }
+
+
+    /* 待機・OUT用の布団：上下に並ぶ無地の四角 */
+    .futon {
+      position: absolute;
+      width: 5.2%;
+      height: 8.8%;
+      border-radius: 3px;
+      background: #dfe3e7;
+      border: 1px solid #bcc4cb;
+      box-shadow: none;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* 相手側はコート上、自チーム側はコート下。同じ高さ・同じ間隔。 */
+    .futon.external.enemy { top: 1.5%; }
+    .futon.external.mine  { top: 89.7%; }
+
+    .futon.external.f1 { left: 24%; }
+    .futon.external.f2 { left: 39%; }
+    .futon.external.f3 { left: 54%; }
+    .futon.external.f4 { left: 69%; }
+
+    .piece {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: clamp(30px, 4.1vw, 46px);
+      height: clamp(30px, 4.1vw, 46px);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: clamp(10px, 1.3vw, 13px);
+      color: #fff;
+      border: 2px solid rgba(255,255,255,.92);
+      box-shadow: 0 3px 8px rgba(0,0,0,.18);
+      z-index: 10;
+      cursor: grab;
+      touch-action: none;
+    }
+    .piece:active { cursor: grabbing; }
+    .piece.mine { background: var(--mine); }
+    .piece.enemy { background: var(--enemy); }
+    .piece.support {
+      background: var(--support);
+      width: clamp(22px, 3.0vw, 34px);
+      height: clamp(22px, 3.0vw, 34px);
+      font-size: clamp(8px, .95vw, 10px);
+    }
+    .piece.captain { border: 3px solid #FFD54F; }
+    .piece.selected { outline: 4px solid rgba(16, 132, 255, .25); outline-offset: 3px; }
+    .piece.out { background: #7c858d; }
+    .piece.named {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      padding: 3px;
+    }
+
+    .piece .piece-label {
+      line-height: 1;
+      white-space: nowrap;
+      writing-mode: horizontal-tb;
+      text-orientation: mixed;
+    }
+
+    .piece.named .piece-label {
+      width: 100%;
+      text-align: center;
+      font-size: clamp(12px, 1.55vw, 17px);
+      line-height: 1;
+      letter-spacing: -0.04em;
+      overflow: visible;
+    }
+
+    .piece.named.name-1 .piece-label {
+      font-size: clamp(14px, 1.8vw, 20px);
+      letter-spacing: 0;
+    }
+
+    .piece.named.name-2 .piece-label {
+      font-size: clamp(11px, 1.45vw, 16px);
+      letter-spacing: -0.08em;
+    }
+
+    .piece.named.name-3 .piece-label { font-size: clamp(9px, 1.18vw, 13px); letter-spacing: -0.10em; }
+    .piece.named.name-4 .piece-label { font-size: clamp(8px, 1.02vw, 12px); letter-spacing: -0.12em; }
+    .piece.named.name-5 .piece-label,
+    .piece.named.name-6 .piece-label { font-size: clamp(7px, .90vw, 10px); letter-spacing: -0.14em; }
+
+    .piece .piece-role {
+      display: none;
+    }
+
+    .piece.named .piece-role {
+      display: block;
+      font-size: clamp(6px, .66vw, 8px);
+      line-height: 1;
+      font-weight: 800;
+      opacity: .82;
+      white-space: nowrap;
+      margin-top: 1px;
+    }
+
+    /* サポートは駒が小さいので、名前と役割を専用サイズにする */
+    .piece.support.named {
+      gap: 0;
+      padding: 2px;
+    }
+
+    .piece.support.named.name-1 .piece-label {
+      font-size: clamp(10px, 1.15vw, 13px);
+      letter-spacing: 0;
+    }
+
+    .piece.support.named.name-2 .piece-label {
+      font-size: clamp(8px, .95vw, 11px);
+      letter-spacing: -0.08em;
+    }
+
+    .piece.support.named.name-3 .piece-label,
+    .piece.support.named.name-4 .piece-label,
+    .piece.support.named.name-5 .piece-label,
+    .piece.support.named.name-6 .piece-label { font-size: clamp(6px, .68vw, 8px); letter-spacing: -0.14em; }
+
+    .piece.support.named .piece-role {
+      font-size: clamp(5px, .52vw, 7px);
+      margin-top: 1px;
+      opacity: .88;
+    }
+
+    /* リベロが通常モードでリベロエリアに入った時の「布団を広げた」表示 */
+    .piece.libero-guard {
+      width: clamp(58px, 8.2vw, 88px);
+      height: clamp(28px, 3.6vw, 38px);
+      border-radius: 10px;
+      background:
+        linear-gradient(
+          to bottom,
+          rgba(255,255,255,.20),
+          rgba(255,255,255,.04)
+        ),
+        var(--mine);
+      border: 2px solid rgba(255,255,255,.95);
+      box-shadow:
+        0 3px 9px rgba(0,0,0,.18),
+        inset 0 0 0 2px rgba(255,255,255,.12);
+      z-index: 11;
+    }
+
+    .piece.libero-guard.enemy {
+      background:
+        linear-gradient(
+          to bottom,
+          rgba(255,255,255,.20),
+          rgba(255,255,255,.04)
+        ),
+        var(--enemy);
+    }
+
+    .piece.libero-guard .piece-label {
+      font-size: clamp(11px, 1.2vw, 14px);
+    }
+
+    .piece.libero-guard.named.name-1 .piece-label {
+      font-size: clamp(12px, 1.4vw, 16px);
+    }
+
+    .piece.libero-guard.named.name-2 .piece-label {
+      font-size: clamp(10px, 1.15vw, 13px);
+      letter-spacing: -0.04em;
+    }
+
+    .piece.libero-guard.named.name-3 .piece-label,
+    .piece.libero-guard.named.name-4 .piece-label,
+    .piece.libero-guard.named.name-5 .piece-label,
+    .piece.libero-guard.named.name-6 .piece-label { font-size: clamp(8px, .92vw, 11px); letter-spacing: -0.10em; }
+
+    .piece.libero-guard.named .piece-role {
+      font-size: clamp(5px, .58vw, 7px);
+    }
+
+    .piece.pillow {
+      width: clamp(14px, 1.8vw, 20px);
+      height: clamp(26px, 3.3vw, 38px);
+      border-radius: 999px;
+      background: linear-gradient(to right, #5b9bf3 0%, var(--pillow) 58%, #216fce 100%);
+      border: 1.5px solid rgba(255,255,255,.9);
+      box-shadow: 0 2px 6px rgba(0,0,0,.18);
+      color: transparent;
+    }
+
+    .bottom {
+      min-height: 42px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .name-editor {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .name-editor[hidden] { display: none; }
+    .name-editor label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+    .name-editor input {
+      width: 58px;
+      height: 34px;
+      border: 1px solid #cfd5da;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--text);
+      text-align: center;
+      font-size: 16px;
+      font-weight: 800;
+      outline: none;
+    }
+    .name-editor input:focus {
+      border-color: var(--mine);
+      box-shadow: 0 0 0 3px rgba(36,120,255,.16);
+    }
+    .name-editor button {
+      border: 1px solid #cfd5da;
+      background: #fff;
+      color: var(--text);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .action-button {
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-weight: 800;
+      font-size: 12px;
+      background: #e8ebee;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .action-button.hit {
+      background: #feeceb;
+      color: var(--danger);
+    }
+    .action-button.restore {
+      background: #e9f6ed;
+      color: #23783c;
+    }
+    .action-button[hidden] { display: none; }
+
+    .hint {
+      display: none;
+      position: absolute;
+      left: 50%;
+      bottom: 1.8%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      color: var(--muted);
+      background: rgba(255,255,255,.82);
+      padding: 4px 7px;
+      border-radius: 7px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .toolbar-button.active-toggle {
+      background: #e8f1ff;
+      border-color: #aac8ef;
+      color: #1f64bd;
+    }
+
+
+    .draw-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 7;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .stage.drawing-mode .draw-layer {
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+
+    .stage.drawing-mode .piece {
+      pointer-events: none;
+    }
+
+    .draw-path {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .draw-path.move {
+      stroke: #59656f;
+      stroke-width: 4;
+    }
+
+    .draw-path.throw {
+      stroke: #2F80ED;
+      stroke-width: 4;
+    }
+
+    .draw-path.erase-target {
+      pointer-events: stroke;
+      cursor: pointer;
+    }
+
+    .draw-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .draw-toolbar.compact .draw-optional {
+      display: none;
+    }
+
+    .text-size-controls { display:flex; align-items:center; gap:8px; min-height:44px; }
+    .text-size-controls[hidden], .board-text-editor[hidden] { display:none !important; }
+    #boardTextSize { width:160px; min-height:44px; accent-color:#59656f; touch-action:pan-x; }
+    #boardTextSizeValue { min-width:2ch; font-variant-numeric:tabular-nums; }
+    .board-ink-text { fill:#35434e; stroke:#fff; stroke-width:3px; paint-order:stroke fill;
+      font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+      font-weight:600; user-select:none; }
+    .board-ink-text.selected { fill:#1f64bd; }
+    #boardTextInput { width:100%; box-sizing:border-box; font-size:18px; min-height:48px; margin:12px 0; }
+    .text-editor-actions { display:flex; justify-content:flex-end; gap:10px; }
+
+    .member-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .member-input-row {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .member-input-row span {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .member-input-row input,
+    .assignment-row select {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid #cfd6dd;
+      border-radius: 9px;
+      padding: 8px 9px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    .member-input-row input:focus,
+    .assignment-row select:focus {
+      border-color: #7da9df;
+      box-shadow: 0 0 0 3px rgba(47,128,237,.12);
+    }
+
+    .member-section-title {
+      font-size: 12px;
+      font-weight: 900;
+      margin: 4px 0 8px;
+    }
+
+    .assignment-grid {
+      display: grid;
+      gap: 7px;
+    }
+
+    .assignment-row {
+      display: grid;
+      grid-template-columns: 54px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .assignment-row label {
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .member-note {
+      font-size: 10px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-top: 8px;
+    }
+
+    .lineup-grid,
+    .enemy-roster-grid {
+      display: grid;
+      gap: 4px;
+    }
+
+    .lineup-divider {
+      margin-top: 5px;
+      padding-top: 9px;
+      border-top: 1px solid #e1e5e9;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--muted);
+    }
+
+    .lineup-slot {
+      min-height: 46px;
+      display: grid;
+      grid-template-columns: 44px 42px minmax(0, 1fr) 86px;
+      gap: 5px;
+      align-items: center;
+      padding: 3px 5px;
+      border: 1px solid #dde2e7;
+      border-radius: 11px;
+      background: #fbfcfd;
+      transition: .12s ease;
+    }
+
+    .lineup-slot.drag-over {
+      border-color: #74a7e2;
+      background: #f1f7fd;
+      box-shadow: 0 0 0 3px rgba(47,128,237,.12);
+    }
+
+    .lineup-grip {
+      width: 44px;
+      height: 100%;
+      border: 0;
+      border-radius: 8px;
+      background: #edf0f3;
+      color: #737e88;
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      font-weight: 900;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-user-drag: none;
+    }
+
+    .lineup-grip:active {
+      cursor: grabbing;
+      background: #dfe5ea;
+    }
+
+    .lineup-role {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .lineup-input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid #cfd6dd;
+      border-radius: 9px;
+      min-height: 38px;
+      padding: 7px 9px;
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 900;
+      text-align: center;
+      outline: none;
+    }
+
+    .lineup-input:focus {
+      border-color: #7da9df;
+      box-shadow: 0 0 0 3px rgba(47,128,237,.12);
+    }
+
+    .member-set-toolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 42px;
+      gap: 5px;
+      margin-bottom: 7px;
+    }
+
+    .member-set-menu {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+      margin-bottom: 7px;
+      padding: 7px;
+      border: 1px solid #dce2e7;
+      border-radius: 9px;
+      background: #f7f9fa;
+    }
+    .member-set-menu[hidden] { display:none; }
+
+    .member-set-menu input { grid-column: 1 / -1; min-height:38px; font-size:13px; }
+
+    .member-set-toolbar select,
+    .member-set-menu input,
+    .hand-select {
+      min-width: 0;
+      border: 1px solid #cfd6dd;
+      border-radius: 9px;
+      padding: 8px 7px;
+      background: #fff;
+      color: var(--text);
+      font-weight: 800;
+      min-height:38px;
+      font-size:12px;
+    }
+
+    .member-set-more {
+      border: 1px solid #cfd6dd;
+      border-radius: 9px;
+      background: #f3f5f7;
+      color: var(--text);
+      min-height: 38px;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .enemy-roster-row {
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr) 64px;
+      gap: 7px;
+      align-items: center;
+      min-height: 56px;
+      padding: 6px 8px;
+      border: 1px solid #dde2e7;
+      border-radius: 11px;
+      background:#fbfcfd;
+    }
+    .enemy-roster-row label { font-size: 11px; font-weight: 900; }
+
+    .hand-mark {
+      position: absolute;
+      inset: 0;
+      pointer-events:none;
+      border-radius:inherit;
+    }
+    .hand-mark.left::before,
+    .hand-mark.both::before,
+    .hand-mark.both::after {
+      content:"";
+      position:absolute;
+      top:28%;
+      bottom:28%;
+      width:4px;
+      border-radius:3px;
+      background:#58a6ff;
+      box-shadow:0 0 0 1px rgba(255,255,255,.85);
+    }
+    .hand-mark.left::before,
+    .hand-mark.both::before { left:-4px; }
+    .piece.enemy .hand-mark.left::before { left:auto; right:-4px; }
+    .hand-mark.both::before,
+    .hand-mark.both::after { background:#a66de0; }
+    .hand-mark.both::after { right:-4px; }
+
+    body.lineup-reordering,
+    body.lineup-reordering * { user-select:none !important; -webkit-user-select:none !important; }
+
+    .member-tabs { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:0 0 7px; }
+    .member-tab { border:1px solid #d7dde3; background:#f3f5f7; color:var(--muted); border-radius:9px; min-height:34px; font-size:12px; font-weight:900; }
+    .member-tab.active { background:#eaf3ff; color:#1769aa; border-color:#8ab9ee; }
+    .member-panel[hidden] { display:none; }
+
+    .lineup-dragging {
+      opacity: .35;
+    }
+
+    .lineup-ghost {
+      position: fixed;
+      z-index: 2500;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      min-width: 82px;
+      padding: 9px 13px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid #aeb7c0;
+      box-shadow: 0 8px 24px rgba(0,0,0,.20);
+      font-weight: 900;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .member-dnd-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      gap: 12px;
+      align-items: start;
+      margin-top: 6px;
+    }
+
+    .member-pool,
+    .position-board {
+      display: grid;
+      gap: 8px;
+    }
+
+    .member-pool {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .member-card {
+      position: relative;
+      min-height: 42px;
+      border: 1px solid #cfd6dd;
+      border-radius: 10px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      padding: 6px 8px;
+      font-weight: 900;
+      font-size: 13px;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    }
+
+    .member-card:active { cursor: grabbing; }
+
+    .member-card .member-no {
+      position: absolute;
+      left: 5px;
+      top: 4px;
+      font-size: 8px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .member-card.empty {
+      color: #a0a8b0;
+      background: #f7f8f9;
+      border-style: dashed;
+    }
+
+    .member-card.dragging {
+      opacity: .35;
+    }
+
+    .position-slot {
+      min-height: 46px;
+      display: grid;
+      grid-template-columns: 58px 1fr;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 11px;
+      border: 1px solid #dce1e6;
+      background: #fbfcfd;
+      transition: .12s ease;
+    }
+
+    .position-slot.drag-over,
+    .bench-drop.drag-over {
+      border-color: #6da4e5;
+      box-shadow: 0 0 0 3px rgba(47,128,237,.12);
+      background: #f2f7fd;
+    }
+
+    .position-slot .position-label {
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .slot-member {
+      min-height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      padding: 5px 7px;
+      background: #eef1f4;
+      color: var(--text);
+      font-weight: 900;
+      font-size: 13px;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+
+    .slot-member.empty {
+      color: #9aa3ab;
+      font-weight: 700;
+      border: 1px dashed #c8ced5;
+      background: transparent;
+      cursor: default;
+    }
+
+    .bench-drop {
+      grid-column: 1 / -1;
+      min-height: 52px;
+      border: 1px dashed #c8ced5;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      background: #fafbfc;
+      transition: .12s ease;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      z-index: 2000;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      min-width: 70px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid #aeb7c0;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18);
+      font-weight: 900;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    @media (max-width: 560px) {
+      .member-dnd-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .draw-tool {
+      border: 1px solid #d9dde2;
+      background: #fff;
+      color: var(--text);
+      padding: 7px 9px;
+      border-radius: 9px;
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .draw-tool.active {
+      background: #e8f1ff;
+      border-color: #9dbde7;
+      color: #1f64bd;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 28, 36, .28);
+      display: grid;
+      place-items: center;
+      z-index: 1000;
+      padding: 18px;
+    }
+
+    .modal-backdrop[hidden] { display: none; }
+
+    .modal-card {
+      width: min(92vw, 430px);
+      max-height: min(78vh, 620px);
+      overflow: auto;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 18px 50px rgba(0,0,0,.22);
+      padding: 16px;
+    }
+
+    .members-modal-card { width:min(96vw, 430px); max-height:min(94dvh, 790px); padding:0 12px 12px; font-size:12px; }
+    .members-modal-header {
+      position:sticky;
+      top:0;
+      z-index:5;
+      margin:0 -12px 7px;
+      padding:8px 12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      background:rgba(255,255,255,.96);
+      border-bottom:1px solid #e4e8ec;
+      backdrop-filter:blur(8px);
+    }
+    .members-modal-header .modal-title { margin:0; }
+    .members-header-actions { display:flex; gap:7px; }
+    .members-header-actions button { min-height:36px; font-size:12px; }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 900;
+      margin-bottom: 12px;
+    }
+
+    .save-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .save-row input {
+      min-width: 0;
+      border: 1px solid #cfd6dd;
+      border-radius: 10px;
+      padding: 10px 11px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .save-row input:focus {
+      border-color: #7da9df;
+      box-shadow: 0 0 0 3px rgba(47,128,237,.12);
+    }
+
+    .tactic-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .tactic-group-title {
+      margin-top: 5px;
+      padding: 7px 4px 3px;
+      border-bottom: 1px solid #dfe4e8;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .tactic-empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 14px 4px;
+      text-align: center;
+    }
+
+    .tactic-item {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 7px;
+      align-items: center;
+      border: 1px solid #e0e4e8;
+      border-radius: 11px;
+      padding: 9px 10px;
+      background: #fbfcfd;
+    }
+
+    .tactic-name {
+      font-weight: 800;
+      font-size: 14px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tactic-meta {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+
+    .danger-mini {
+      border: 0;
+      background: #feeceb;
+      color: #b42318;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 20px);
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(22,32,42,.92);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: .2s ease;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (orientation: portrait) {
+      .app { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+      .topbar { grid-template-columns: 1fr; }
+      .toolbar { justify-content: space-between; }
+      .stage {
+        width: min(100%, calc((100dvh - 132px) * .82));
+        aspect-ratio: .82 / 1;
+      }
+      .hint { display: none; }
+      .subtitle { display: none; }
+      .bottom {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .name-editor { justify-content: center; }
+      .actions { justify-content: center; }
+    }
+
+    .cloud-status-box { display:grid; gap:8px; padding:12px; border:1px solid #dde2e7; border-radius:12px; background:#fbfcfd; margin-bottom:12px; }
+    .cloud-status-line { display:flex; gap:8px; align-items:center; justify-content:space-between; font-size:12px; }
+    .cloud-status-main { font-weight:900; }
+    .cloud-subtle { color:var(--muted); font-size:10px; line-height:1.5; overflow-wrap:anywhere; }
+    .cloud-badge { display:inline-flex; align-items:center; min-height:22px; padding:3px 8px; border-radius:999px; border:1px solid #d7dde3; background:#fff; font-size:10px; font-weight:900; white-space:nowrap; }
+    .cloud-badge.ok { border-color:#a7d8b1; background:#f0f9f2; }
+    .cloud-badge.warn { border-color:#ead59b; background:#fff9e9; }
+    .cloud-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .cloud-uid { user-select:text; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; overflow-wrap:anywhere; }
+
+
+    .current-tactic-strip {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 5px 8px;
+      align-items: center;
+      padding: 5px 9px;
+      margin: 0 8px 2px;
+      border: 1px solid #dfe4e8;
+      border-radius: 12px;
+      background: rgba(255,255,255,.94);
+      box-shadow: 0 2px 8px rgba(42,52,60,.05);
+    }
+
+    .current-tactic-info {
+      min-width: 0;
+    }
+
+    .current-tactic-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .current-member-set-name {
+      flex: 0 1 auto;
+      max-width: 42%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #1769aa;
+      background: #eaf3ff;
+      border: 1px solid #b8d4f2;
+      border-radius: 999px;
+      padding: 2px 6px;
+      font-size: 9px;
+      font-weight: 900;
+    }
+
+    .current-tactic-name-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .current-tactic-dirty {
+      flex: 0 0 auto;
+      font-size: 10px;
+      font-weight: 900;
+      color: #9a6b13;
+      background: #fff7df;
+      border: 1px solid #ead59b;
+      border-radius: 999px;
+      padding: 2px 6px;
+    }
+
+    .current-tactic-memo {
+      margin-top: 1px;
+      font-size: 9px;
+      line-height: 1.25;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .current-tactic-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .enemy-team-switcher {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .enemy-team-switcher label {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .enemy-team-switcher select {
+      width: min(180px, 26vw);
+      min-height: 34px;
+      padding: 5px 26px 5px 8px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .enemy-team-switcher button {
+      min-height: 34px;
+      padding: 5px 8px;
+      font-size: 11px;
+    }
+
+    .quick-save-button {
+      min-width: 62px;
+    }
+
+    .camera-button {
+      width: 36px;
+      min-width: 36px;
+      padding-left: 0;
+      padding-right: 0;
+      font-size: 16px;
+    }
+
+    .tactic-memo-input {
+      width: 100%;
+      min-height: 52px;
+      height: 52px;
+      resize: none;
+      border: 1px solid #cfd6dd;
+      border-radius: 10px;
+      padding: 9px 10px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      line-height: 1.5;
+      outline: none;
+      box-sizing: border-box;
+      margin: 8px 0 10px;
+    }
+
+    .tactic-memo-input:focus {
+      border-color: #7da9df;
+      box-shadow: 0 0 0 3px rgba(47,128,237,.12);
+    }
+
+    .tactic-memo-preview {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    @media (max-width: 520px) {
+      .current-tactic-strip {
+        margin-left: 4px;
+        margin-right: 4px;
+        padding: 4px 7px;
+      }
+
+      .current-tactic-memo {
+        max-width: 62vw;
+      }
+
+      .quick-save-button {
+        min-width: 56px;
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+
+      .current-tactic-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .current-tactic-actions {
+        justify-content: space-between;
+      }
+
+      .enemy-team-switcher {
+        flex: 1 1 auto;
+      }
+
+      .enemy-team-switcher select {
+        width: min(46vw, 190px);
+      }
+    }
+
+
+    /* iPad / タブレットでは盤面に対して駒が小さく見えるため拡大 */
+    .ipad-like .piece {
+      width: clamp(52px, 5.7vw, 66px);
+      height: clamp(52px, 5.7vw, 66px);
+      font-size: clamp(13px, 1.65vw, 18px);
+      border-width: 3px;
+    }
+
+    .ipad-like .piece.captain {
+      border-width: 4px;
+    }
+
+    .ipad-like .piece.named .piece-label {
+      font-size: clamp(14px, 1.8vw, 20px);
+    }
+
+    .ipad-like .piece.named.name-1 .piece-label {
+      font-size: clamp(17px, 2.1vw, 23px);
+    }
+
+    .ipad-like .piece.named.name-2 .piece-label {
+      font-size: clamp(14px, 1.7vw, 19px);
+    }
+
+    .ipad-like .piece.named .piece-role {
+      font-size: clamp(7px, .8vw, 9px);
+    }
+
+
+    /* 枕はiPadでも大きくしすぎず、縦長形状を維持 */
+    .ipad-like .piece.pillow {
+      width: clamp(16px, 1.95vw, 22px);
+      height: clamp(30px, 3.75vw, 42px);
+      border-radius: 999px;
+      font-size: 0;
+      border-width: 1.5px;
+    }
+
+    .ipad-like .piece.out.pillow {
+      width: clamp(16px, 1.95vw, 22px);
+      height: clamp(30px, 3.75vw, 42px);
+      border-radius: 999px;
+    }
+
+    .ipad-like .piece.support {
+      width: clamp(32px, 3.8vw, 44px);
+      height: clamp(32px, 3.8vw, 44px);
+      font-size: clamp(9px, 1.15vw, 12px);
+    }
+
+    .ipad-like .piece.support.named.name-1 .piece-label {
+      font-size: clamp(12px, 1.4vw, 15px);
+    }
+
+    .ipad-like .piece.support.named.name-2 .piece-label {
+      font-size: clamp(10px, 1.2vw, 13px);
+    }
+
+    .ipad-like .piece.support.named .piece-role {
+      font-size: clamp(6px, .7vw, 8px);
+    }
+
+    .ipad-like .piece.libero-guard {
+      width: clamp(96px, 11.8vw, 132px);
+      height: clamp(44px, 5.2vw, 58px);
+      border-radius: 13px;
+      border-width: 3px;
+    }
+
+    .ipad-like .piece.libero-guard .piece-label {
+      font-size: clamp(15px, 1.75vw, 19px);
+    }
+
+    .ipad-like .piece.libero-guard.named.name-1 .piece-label {
+      font-size: clamp(17px, 1.95vw, 21px);
+    }
+
+    .ipad-like .piece.libero-guard.named.name-2 .piece-label {
+      font-size: clamp(14px, 1.65vw, 17px);
+    }
+
+    .ipad-like .piece.libero-guard.named .piece-role {
+      font-size: clamp(6px, .72vw, 8px);
+    }
+
+    /* iPadでは選択枠も駒に合わせて少し見やすく */
+    .ipad-like .piece.selected {
+      outline-width: 5px;
+      outline-offset: 4px;
+    }
+
+
+/* Focused workspace: its main surfaces never scroll. */
+.stage,.draw-toolbar,.video-surface {-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.app {height:100dvh;grid-template-rows:auto auto minmax(0,1fr);gap:8px;padding:12px;background:#f3f4f3}
+.topbar {grid-template-columns:minmax(0,1fr) auto;gap:12px}
+.title-wrap {display:flex;align-items:center;gap:12px;min-width:0}
+.title {font-size:16px;letter-spacing:-.04em}
+.title-view-select {width:auto;min-width:142px;min-height:36px;padding:6px 30px 6px 10px;font-size:12px}
+.subtitle,.hint,.bottom>.status,.current-tactic-memo {display:none!important}
+.toolbar {gap:5px}
+.toolbar-button,.draw-tool,.analysis-controls button,.workspace-nav button,.import-button {box-shadow:none;border:1px solid #dce1df;border-radius:10px;background:#fff;color:#33413e;font-weight:650;font-size:12px;padding:9px 12px;min-height:40px}
+.toolbar-button:focus-visible,.draw-tool:focus-visible,select:focus-visible,.import-button:focus-within {outline:3px solid #aac8bd;outline-offset:2px}
+.workspace-nav {display:none}
+select {border:1px solid #dce1df;background:#fff;border-radius:9px;padding:7px;color:#33413e;max-width:100%;min-width:0;font:inherit;font-size:12px;min-height:38px}
+.current-tactic-strip {margin:0;padding:6px 10px;border-radius:12px;box-shadow:none}
+.analysis-layout {position:relative;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(430px,.9fr);gap:10px;align-items:stretch}
+.board-panel {min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px;overflow:hidden;padding:8px;background:#fff;border:1px solid #e2e6e3;border-radius:16px}
+.analysis-layout .stage-wrap {min-width:0;min-height:0;height:100%;overflow:hidden;place-items:center}
+.analysis-layout .stage {flex:none;container-type:inline-size;border-radius:16px;box-shadow:none}
+.analysis-layout .stage .court-wrap {left:11%;right:11%}
+.video-panel {position:relative;min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;padding:12px;background:#fff;border:1px solid #e2e6e3;border-radius:16px;overflow:hidden}
+.video-library-bar {display:flex;align-items:center;gap:8px;min-width:0}
+.video-library-bar select {flex:1;width:0}
+.import-button {position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
+.import-button input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.video-surface {min-height:0;min-width:0;position:relative;background:#17201f;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+.video-frame {position:relative;flex:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.video-transform {position:absolute;inset:0;transform-origin:center center;will-change:transform}
+.video-frame video,.video-frame canvas {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.video-frame video {pointer-events:none}
+.video-frame canvas {touch-action:none;pointer-events:none}
+.video-empty {position:absolute;color:#9caaa5;font-size:40px;pointer-events:none;font-weight:300}
+.video-surface.has-media .video-empty {display:none}
+.video-feedback {position:absolute;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:999px;background:#000a;color:#fff;font-size:17px;font-weight:700;pointer-events:none}
+.video-feedback[hidden] {display:none}
+.video-time {font-size:11px;font-variant-numeric:tabular-nums;color:#718079;white-space:nowrap}
+#videoAudio {font-size:16px;min-width:40px}
+#videoZoomReset[hidden] {display:none}
+.transport {display:grid;grid-template-rows:auto auto;gap:7px;min-width:0}
+.transport input[type=range] {width:100%;margin:0;accent-color:#537c6b}
+.analysis-controls {display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
+.analysis-controls button {white-space:nowrap;padding:7px 10px}
+.analysis-controls .play-button {background:#314c40;color:#fff;border-color:#314c40;width:48px;font-size:19px}
+.analysis-controls label {font-size:10px;color:#7a8580;display:flex;align-items:center;gap:4px;margin-left:auto}
+#videoFps {width:48px;border:1px solid #dce1df;border-radius:8px;min-height:36px;padding:4px;font:inherit;color:#33413e}
+.video-draw-controls {padding-top:7px;border-top:1px solid #edf0ee;display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto auto;gap:5px}
+.video-tool-select {position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.video-tool-button {min-width:0;padding:7px 6px!important}
+.video-tool-button.active {background:#e3ede7;border-color:#9cbaa9;color:#294b3b}
+#videoStatus {position:absolute;z-index:12;top:60px;left:16px;right:16px;background:#fff6df;color:#795b24;padding:10px;border-radius:10px;font-size:12px;line-height:1.4;box-shadow:0 4px 20px #0001}
+#videoStatus[hidden] {display:none}
+.members-modal-card .analysis-controls {flex-wrap:wrap}
+.members-modal-card .analysis-controls label {display:flex;flex-wrap:wrap;max-width:100%}
+.bottom {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.board-panel .bottom {justify-content:center;padding-top:8px;border-top:1px solid #edf0ee}
+.draw-toolbar {display:flex;align-items:center;justify-content:flex-start;gap:5px;flex-wrap:wrap;min-width:0}
+.draw-tool {padding:8px 10px;min-height:38px}
+.draw-tool.active {background:#e3ede7;border-color:#9cbaa9;color:#294b3b}
+.orientation-guide {display:none;position:absolute;inset:0;z-index:80;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#f3f4f3;color:#556960;border-radius:16px;font-size:16px;font-weight:650}
+.orientation-guide span {font-size:48px;font-weight:300}
+.orientation-mismatch .orientation-guide {display:flex}
+body[data-view=board] .analysis-layout {grid-template-columns:1fr}
+body[data-view=board] .video-panel {display:none}
+body[data-view=video] .analysis-layout {grid-template-columns:1fr}
+body[data-view=video] .board-panel,body[data-view=video] .current-tactic-strip,body[data-view=video] .toolbar {display:none}
+body[data-view=video] .app {grid-template-rows:auto auto minmax(0,1fr)}
+body[data-view=video] .video-panel {border:0;background:transparent;padding:0}
+body[data-view=video] .video-library-bar {max-width:520px}
+body[data-view=video] .transport,body[data-view=video] .video-draw-controls {width:min(100%,800px);justify-self:center}
+/* Piece sizes follow the actual board, including the smaller split view. */
+.stage .piece,.ipad-like .stage .piece {width:8cqw;height:8cqw;font-size:2.5cqw;min-width:0;min-height:0}
+.stage .piece.support,.ipad-like .stage .piece.support {width:5.6cqw;height:5.6cqw;font-size:1.8cqw}
+.stage .piece.libero-guard,.ipad-like .stage .piece.libero-guard {width:17cqw;height:8cqw;border-radius:2cqw}
+.stage .piece.pillow,.ipad-like .stage .piece.pillow {width:5cqw;height:3.6cqw}
+.stage .piece.named .piece-label,.ipad-like .stage .piece.named .piece-label {font-size:2.5cqw}
+.stage .piece.named.name-1 .piece-label,.ipad-like .stage .piece.named.name-1 .piece-label {font-size:3cqw}
+.stage .piece.named.name-3 .piece-label,.ipad-like .stage .piece.named.name-3 .piece-label {font-size:2.05cqw}
+.stage .piece.named.name-4 .piece-label,.ipad-like .stage .piece.named.name-4 .piece-label {font-size:1.8cqw}
+.stage .piece.named.name-5 .piece-label,.stage .piece.named.name-6 .piece-label,
+.ipad-like .stage .piece.named.name-5 .piece-label,.ipad-like .stage .piece.named.name-6 .piece-label {font-size:1.5cqw}
+.stage .piece.support.named.name-3 .piece-label,.stage .piece.support.named.name-4 .piece-label,
+.stage .piece.support.named.name-5 .piece-label,.stage .piece.support.named.name-6 .piece-label {font-size:1.05cqw}
+.stage .piece.libero-guard.named.name-3 .piece-label,.stage .piece.libero-guard.named.name-4 .piece-label,
+.stage .piece.libero-guard.named.name-5 .piece-label,.stage .piece.libero-guard.named.name-6 .piece-label {font-size:1.75cqw}
+.stage .piece.named .piece-role,.ipad-like .stage .piece.named .piece-role {font-size:1.3cqw}
+#lineupGrid,#enemyRosterGrid {-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#lineupGrid input,#enemyRosterGrid input {-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+@media(max-width:1100px){.analysis-layout{grid-template-columns:minmax(0,1.2fr) minmax(390px,.9fr)}.title-wrap{gap:7px}.title-view-select{min-width:128px}.video-panel{padding:9px}.board-panel{padding:6px}}
+@media(max-width:900px){.topbar{grid-template-columns:1fr}.toolbar{justify-content:space-between}.title{font-size:14px}.toolbar-button{padding:6px 8px;min-height:34px}.analysis-layout{grid-template-columns:minmax(0,1fr) minmax(360px,.88fr);gap:7px}.video-panel,.board-panel{padding:6px}.video-panel{gap:7px}.analysis-controls button{padding:6px;min-height:34px}.analysis-controls{gap:4px}.video-draw-controls{gap:3px}.video-tool-button{font-size:10px;padding:6px 3px!important}.draw-tool{font-size:11px;padding:6px 8px;min-height:34px}}
+@media(max-height:650px){.app{padding:7px;gap:5px}.topbar{grid-template-columns:1fr auto}.current-tactic-strip{padding:3px 8px}.toolbar-button,.workspace-nav button,.import-button,select{min-height:32px;padding:5px 8px}.title{font-size:13px}.video-panel{gap:6px;padding:8px}.draw-tool{min-height:32px;padding:5px 7px}.transport .analysis-controls label{display:none}}
+body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:minmax(360px,.8fr) minmax(450px,1.2fr)}
+.member-set-toolbar {grid-template-columns:auto minmax(0,1fr) 42px;align-items:center}
+.member-set-toolbar label {font-size:12px;font-weight:800}
+.member-set-toolbar select {width:100%;min-width:0}
+.team-library-controls {display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.team-library-controls>label {font-size:12px;font-weight:800}
+.team-library-controls select {width:100%;min-width:0}
+#teamPresetHint {font-size:11px;color:var(--muted)}
+#teamPresetSaveOptions summary {cursor:pointer;font-size:12px;color:var(--muted)}
+.preset-save-fields {display:flex;gap:6px;margin-top:6px}
+#teamPresetName {min-width:0;flex:1;width:100%}
+.current-tactic-actions {flex-wrap:wrap}
+.enemy-team-switcher {flex:1 1 160px;min-width:0}
+.enemy-team-switcher select {width:100px;min-width:0;flex:1}
+.team-editor-controls {display:grid;gap:6px;margin:8px 0}
+.team-editor-controls>label {font-size:12px;font-weight:800}
+.team-editor-choice {display:flex;gap:6px}
+.team-editor-choice select {min-width:0;flex:1}
+.team-editor-choice button {flex:none}
+.team-delete-actions {flex-wrap:wrap}
+.team-delete-actions button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#deleteTeamBtn {color:#a62222}
+.team-editor-controls input {width:100%;min-height:38px;border:1px solid #cfd6dd;border-radius:9px;padding:8px 10px;font:inherit;background:#fff;color:var(--text)}
+#editingTargetLabel {font-weight:800;margin:2px 0}
+/* Prevent selection on the app chrome while preserving editable fields and IDs. */
+.app,.modal-backdrop {-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.app input,.app textarea,.app [contenteditable="true"],.app .cloud-uid,
+.modal-backdrop input,.modal-backdrop textarea,.modal-backdrop [contenteditable="true"],.modal-backdrop .cloud-uid {
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;
+}
+
+/* 0011: drawing tools stay next to the board. */
+.board-panel {grid-template-rows:auto minmax(0,1fr) auto}
+#drawToolbar {justify-content:center;gap:4px;padding-bottom:6px;border-bottom:1px solid #edf0ee}
+#drawToolbar button[hidden] {display:none!important}
+#drawToolbar .draw-tool {min-width:42px;min-height:40px;padding:7px 9px}
+#drawToolbar .draw-tool.active {background:#285443;color:white;border-color:#285443;box-shadow:0 0 0 1px #285443}
+.board-actions {display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.board-mode-indicator {position:absolute;left:8px;bottom:7px;max-width:calc(100% - 16px);font-size:10px;line-height:1.4;padding:4px 7px;border-radius:6px;background:#fffffff0;color:#285443;pointer-events:none;z-index:15}
+.stage.auto-draw .draw-layer {pointer-events:auto}
+.stage.drawing-mode {border-color:#739a88}
+#boardTextControls {flex-basis:100%;justify-content:center;font-size:12px}
+@media(max-width:520px){#drawToolbar .draw-tool{font-size:11px;padding:5px 7px;min-height:38px}#drawToolbar{gap:3px}.board-mode-indicator{font-size:9px}}
+
+
+/* 0013: tablet hand-side rail; phone portrait bottom strip. */
+.board-panel {grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.board-tools {grid-column:1;grid-row:1;display:flex;gap:6px;align-items:center;justify-content:center;min-height:0}
+.board-panel .stage-wrap {grid-column:2;grid-row:1}
+.board-panel .bottom {grid-column:1/-1;grid-row:2}
+#drawToolbar {flex-direction:column;flex-wrap:nowrap;border:0;padding:0;width:70px;gap:4px}
+#drawToolbar .draw-tool {width:70px;min-height:40px;white-space:nowrap;font-size:11px;padding:5px}
+#boardTextControls {flex-basis:auto;flex-direction:column;justify-content:center;width:76px;gap:5px;padding:4px}
+#boardTextSize {writing-mode:vertical-lr;direction:rtl;touch-action:pan-y;width:44px;height:150px;min-height:150px}
+#boardTextControls label {font-size:10px;white-space:nowrap}
+#boardTextControls #editBoardText {font-size:11px;padding:6px;min-height:40px;white-space:nowrap}
+.tool-position-label {display:flex;align-items:center;gap:6px;font-size:11px}
+#toolSide {min-height:36px;width:64px}
+.board-panel[data-tool-side=right] {grid-template-columns:minmax(0,1fr) auto}
+.board-panel[data-tool-side=right] .board-tools {grid-column:2;flex-direction:row-reverse}
+.board-panel[data-tool-side=right] .stage-wrap {grid-column:1}
+.board-mode-indicator {bottom:7px;left:auto;right:8px;font-size:9px}
+.board-panel[data-tool-side=right] .board-mode-indicator {left:8px;right:auto}
+@media(max-width:600px) and (orientation:portrait){
+ .board-panel,.board-panel[data-tool-side=right] {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
+ .board-panel .stage-wrap,.board-panel[data-tool-side=right] .stage-wrap {grid-column:1;grid-row:1}
+ .board-tools,.board-panel[data-tool-side=right] .board-tools {grid-column:1;grid-row:2;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:0}
+ .board-panel .bottom {grid-column:1;grid-row:3;padding-top:4px}
+ #drawToolbar {width:100%;flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:4px 0;scrollbar-width:thin;touch-action:pan-x}
+ #drawToolbar .draw-tool {flex:0 0 auto;min-width:42px;width:auto;min-height:42px;padding:6px 8px;font-size:11px}
+ #boardTextControls {width:100%;flex-direction:row;min-height:44px}
+ #boardTextSize {writing-mode:horizontal-tb;direction:ltr;touch-action:pan-x;width:130px;height:44px;min-height:44px}
+ .tool-position-label {display:none}
+ .board-mode-indicator {font-size:9px;bottom:5px}
+}
+@media(min-width:601px) and (max-height:650px){#drawToolbar{gap:2px}#drawToolbar .draw-tool{min-height:30px;padding:3px;font-size:10px}#boardTextSize{height:100px;min-height:100px}}
+
+</style>
+
+<script>
+  (() => {
+    const isIPadLike =
+      /iPad/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+      (Math.min(screen.width, screen.height) >= 650 && navigator.maxTouchPoints > 1);
+
+    if (isIPadLike) {
+      document.documentElement.classList.add('ipad-like');
+    }
+  })();
+</script>
+
+</head>
+
+<body data-view="board">
+<div role="status" style="padding:8px;text-align:center;background:#fff1c2;font-weight:bold">試作版（本番とは別）・クラウド同期なし・試験データ専用</div>
+<div class="app">
+  <header class="topbar">
+    <div class="title-wrap">
+      <div class="title">まくら投げ戦術ボード <span style="font-size:11px;color:#7b858f;">Ver.0.59.1候補</span></div>
+      <select id="analysisView" class="title-view-select" aria-label="表示モード"><option value="board" selected>戦術ボード</option><option value="split">戦術＋動画</option><option value="video">動画</option></select>
+    </div>
+
+    <div class="toolbar">
+      <div class="segmented" aria-label="モード切替">
+        <button id="modeNormal" class="active">通常</button>
+        <button id="modeFinal">残り30秒</button>
+      </div>
+      <button class="toolbar-button" id="pillowToggleBtn">枕なし</button>
+      <button class="toolbar-button" id="tacticsBtn">戦術</button>
+      <button class="toolbar-button" id="cloudBtn" type="button">試作・端末保存のみ</button>
+      <button class="toolbar-button" id="resetBtn">リセット</button>
+    </div>
+  </header>
+
+
+  <div class="current-tactic-strip" id="currentTacticStrip">
+    <div class="current-tactic-info">
+      <div class="current-tactic-name">
+        <span class="current-member-set-name" id="boardMemberSetName">現在のメンバー</span>
+        <span class="current-tactic-name-text" id="boardTacticName">未保存の配置</span>
+        <span class="current-tactic-dirty" id="boardTacticDirty" hidden>編集中</span>
+      </div>
+      <div class="current-tactic-memo" id="boardTacticMemo">戦術を保存すると名前とメモがここに表示されます。</div>
+    </div>
+    <div class="current-tactic-actions">
+      <div class="enemy-team-switcher">
+        <label for="boardOwnTeamSelect">自チーム</label>
+        <select id="boardOwnTeamSelect" aria-label="自チームを選択"><option value="">現在の自チーム</option></select>
+      </div>
+      <div class="enemy-team-switcher">
+        <label for="boardEnemyTeamSelect">相手</label>
+        <select id="boardEnemyTeamSelect" aria-label="対戦相手チーム"><option value="">フリー（未指定）</option></select>
+      </div>
+      <button class="toolbar-button quick-save-button" id="quickSaveBtn" type="button">新規保存</button>
+      <button class="toolbar-button camera-button" id="screenshotBtn" type="button" aria-label="戦術画像を作成" title="戦術画像を作成">📷</button>
+    </div>
+  </div>
+
+<div class="analysis-layout" id="analysisLayout" data-view="board">
+<div class="orientation-guide" id="orientationGuide" role="status"><span aria-hidden="true">↻</span><div id="orientationText">横向きにしてください</div></div>
+<section class="video-panel" aria-label="動画分析">
+<div class="video-library-bar"><label class="import-button">＋ 動画<input id="videoFile" aria-label="動画を開く" type="file" accept="video/*,.mp4,.mov,.m4v"></label><select id="videoLibrary" aria-label="端末内の動画"><option value="">動画を選択</option></select></div>
+<div class="video-surface" id="videoSurface"><div class="video-frame" id="videoFrame"><div class="video-transform" id="videoTransform"><video id="analysisVideo" playsinline webkit-playsinline preload="metadata"></video><canvas id="videoInk"></canvas></div></div><div class="video-empty" aria-hidden="true">▷</div><div class="video-feedback" id="videoFeedback" role="status" hidden></div></div>
+<div class="transport"><input id="videoSeek" type="range" min="0" max="1" step="0.001" value="0" aria-label="再生位置">
+<div class="analysis-controls"><button id="videoPlay" class="play-button" aria-label="再生" title="再生">▶</button><button id="frameBack" aria-label="1コマ戻る" title="1コマ戻る">▏◀</button><button id="frameNext" aria-label="1コマ進む" title="1コマ進む">▶▕</button>
+<button id="videoAudio" aria-label="音声" aria-pressed="true" title="音を消す">🔊</button><select id="videoRate" aria-label="再生速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button id="videoZoomReset" type="button" hidden>全体</button><span class="video-time" id="videoTime">0:00 / 0:00</span><label>fps<input id="videoFps" aria-label="撮影fps" type="number" min="1" max="240" value="30"></label></div></div>
+<div class="analysis-controls video-draw-controls">
+<select id="videoTool" class="video-tool-select" aria-label="動画の操作"><option value="none" selected>見る</option><option value="pen">自由線</option><option value="circle">円</option><option value="arrow">矢印</option><option value="erase">消す</option></select>
+<button class="video-tool-button active" data-video-tool="none" type="button">見る</button><button class="video-tool-button" data-video-tool="pen" type="button">自由線</button><button class="video-tool-button" data-video-tool="circle" type="button">円</button><button class="video-tool-button" data-video-tool="arrow" type="button">矢印</button><button class="video-tool-button" data-video-tool="erase" type="button">消す</button><button id="videoUndo" title="描画を元に戻す">↶ 戻す</button><button id="videoRedo" title="描画をやり直す">↷ やり直す</button></div>
+<p id="videoStatus" role="status" hidden></p>
+</section>
+<div class="board-panel">
+<div class="board-tools">    <div class="draw-toolbar" id="drawToolbar" aria-label="操作ツール">
+      <button class="draw-tool active" id="toolMove" type="button">駒</button>
+      <button id="toggleDrawToolsBtn" type="button" hidden aria-hidden="true" tabindex="-1">描画</button>
+      <button class="draw-tool draw-optional" id="toolArrowMove" type="button">→ 移動</button>
+      <button class="draw-tool draw-optional" id="toolArrowThrow" type="button">→ 投球</button>
+      <button class="draw-tool draw-optional" id="toolPen" type="button">自由線</button><button class="draw-tool draw-optional" id="toolCircle" type="button">円</button><button class="draw-tool draw-optional" id="toolText" type="button">文字</button><button class="draw-tool draw-optional" id="toolErase" type="button">消す</button><button class="draw-tool draw-optional" id="drawUndo" type="button" title="描画を元に戻す">↶ 戻す</button><button class="draw-tool draw-optional" id="drawRedo" type="button" title="描画をやり直す">↷ やり直す</button><button class="draw-tool draw-optional" id="toolLine" type="button">／ 線</button>
+      <button class="draw-tool draw-optional" id="clearDrawingsBtn" type="button">描画全消し</button>
+    </div>
+
+<span class="text-size-controls draw-optional" id="boardTextControls" hidden><label for="boardTextSize">文字サイズ</label><input id="boardTextSize" type="range" min="12" max="48" step="1" value="24" aria-label="盤面の文字サイズ"><output id="boardTextSizeValue" for="boardTextSize">24</output><button class="draw-tool" id="editBoardText" type="button" disabled>書き直す</button></span></div>
+<main class="stage-wrap">
+    <div class="stage" id="stage">
+      <div class="court-wrap">
+        <div class="team-court mine"></div>
+        <div class="center-gap"></div>
+        <div class="team-court enemy"></div>
+        <div class="center-line"></div>
+
+        <div id="mineCaptainZone" class="zone mine-captain"></div>
+        <div id="mineLiberoZone" class="zone mine-libero"></div>
+        <div id="enemyLiberoZone" class="zone enemy-libero"></div>
+        <div id="enemyCaptainZone" class="zone enemy-captain"></div>
+
+        <div class="pillow-start mine"></div>
+        <div class="pillow-start enemy"></div>
+
+      </div>
+
+      <div class="futon external enemy f1"></div>
+      <div class="futon external enemy f2"></div>
+      <div class="futon external enemy f3"></div>
+      <div class="futon external enemy f4"></div>
+
+      <div class="futon external mine f1"></div>
+      <div class="futon external mine f2"></div>
+      <div class="futon external mine f3"></div>
+      <div class="futon external mine f4"></div>
+
+      <svg class="draw-layer" id="drawLayer" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-label="戦術描画レイヤー">
+        <defs>
+          <marker id="arrowMove" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L8,4 L0,8 z" fill="#59656f"></path>
+          </marker>
+          <marker id="arrowThrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L8,4 L0,8 z" fill="#2F80ED"></path>
+          </marker>
+        </defs>
+        <g id="savedDrawings"></g>
+        <g id="previewDrawing"></g>
+      </svg>
+
+      <div id="boardModeIndicator" role="status" class="board-mode-indicator"></div>
+      <div class="hint">縦向きでの使用を想定しています</div>
+    </div>
+  </main>
+  <footer class="bottom">
+    <div class="board-actions"><label class="tool-position-label" for="toolSide">ツールの位置 <select id="toolSide" aria-label="ツールの位置"><option value="left">左</option><option value="right">右</option></select></label>      <button class="draw-tool" id="membersBtn" type="button">チーム登録・編集</button>
+      <button class="draw-tool" id="swapTeamSidesBtn" type="button">自・相手 入替</button>
+</div>
+    <div class="status" id="status">駒をドラッグして配置してください。</div>
+    <div class="actions">
+      <button id="hitBtn" class="action-button hit" hidden>💥 ヒット</button>
+      <button id="restoreBtn" class="action-button restore" hidden>↩︎ 復帰</button>
+    </div>
+  </footer>
+</div></div>
+</div>
+
+
+
+<div class="modal-backdrop board-text-editor" id="boardTextEditor" hidden>
+  <form class="modal-card" id="boardTextForm" role="dialog" aria-modal="true" aria-labelledby="boardTextTitle">
+    <div class="modal-title" id="boardTextTitle">盤面に文字を置く</div>
+    <label for="boardTextInput">短いメモ（20文字まで）</label>
+    <input id="boardTextInput" type="text" maxlength="80" autocomplete="off" enterkeyhint="done">
+    <div class="text-editor-actions"><button type="button" class="toolbar-button" id="cancelBoardText">キャンセル</button><button type="submit" class="toolbar-button">確定</button></div>
+  </form>
+</div>
+
+<div class="modal-backdrop" id="membersModal" hidden>
+  <div class="modal-card members-modal-card" role="dialog" aria-modal="true" aria-labelledby="membersModalTitle">
+    <div class="members-modal-header">
+      <div class="modal-title" id="membersModalTitle">登録チームを編集</div>
+      <div class="members-header-actions">
+        <button class="mini-button" id="closeMembersBtn" type="button">閉じる・取消</button>
+        <button class="toolbar-button" id="saveMembersBtn" type="button" disabled>変更を保存</button>
+      </div>
+    </div>
+
+<div class="member-tabs" role="tablist" aria-label="編集するチーム">
+      <button class="member-tab active" id="ownMembersTab" type="button" role="tab" aria-selected="true">自チーム</button>
+      <button class="member-tab" id="enemyMembersTab" type="button" role="tab" aria-selected="false">相手チーム</button>
+    </div>
+
+    <div class="team-editor-controls">
+      <label id="teamPresetLabel" for="teamPresetList">チームを選択</label>
+      <div class="team-editor-choice"><select id="teamPresetList" aria-label="チームを選択"></select><button id="newTeamBtn" class="toolbar-button" type="button">新規チーム</button></div>
+      <div id="editingTargetLabel" class="member-note"></div>
+      <div class="team-editor-choice team-delete-actions"><button id="deleteTeamBtn" class="toolbar-button" type="button">チームを削除</button><button id="restoreTeamBtn" class="toolbar-button" type="button" hidden>削除を元に戻す</button></div>
+      <div class="member-note">削除するのは登録チームだけです。保存戦術は残ります。</div>
+      <label for="teamPresetName">チーム名</label>
+      <input id="teamPresetName" aria-label="チーム名" placeholder="チーム名" maxlength="30">
+      <div id="teamPresetHint" class="member-note">チームを選ぶと即反映。入力した変更は保存で反映します。</div>
+    </div>
+    <div class="member-panel" id="ownMembersPanel" role="tabpanel">
+      <div class="lineup-grid" id="lineupGrid"></div>
+    </div>
+    <div class="member-panel" id="enemyMembersPanel" role="tabpanel" hidden>
+      <div class="enemy-roster-grid" id="enemyRosterGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="tacticsModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tacticsModalTitle">
+    <div class="modal-title" id="tacticsModalTitle">戦術ライブラリ</div>
+
+    <div class="save-row">
+      <input id="tacticNameInput" type="text" maxlength="30" placeholder="例：右寄せ・残り30秒" />
+      <button class="toolbar-button" id="saveTacticBtn" type="button">新規保存</button>
+    </div>
+
+    <textarea id="tacticMemoInput" class="tactic-memo-input" maxlength="300" placeholder="メモ（任意）"></textarea>
+
+    <div style="display:flex; gap:8px; margin-bottom:14px;">
+      <button class="toolbar-button" id="overwriteTacticBtn" type="button" disabled>現在の戦術に上書き</button>
+      <div id="currentTacticLabel" style="align-self:center; font-size:11px; color:var(--muted);"></div>
+    </div>
+
+    <div class="tactic-list" id="tacticList"></div>
+
+    <div class="modal-actions">
+      <button class="toolbar-button" id="closeTacticsBtn" type="button">閉じる</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-backdrop" id="cloudModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cloudModalTitle">
+    <div class="modal-title" id="cloudModalTitle">クラウド同期</div>
+    <div class="cloud-status-box">
+      <div class="cloud-status-line">
+        <div class="cloud-status-main" id="cloudStatusMain">未接続</div>
+        <div class="cloud-badge warn" id="cloudStatusBadge">LOCAL</div>
+      </div>
+      <div class="cloud-subtle" id="cloudStatusDetail">試作版はGoogleログイン・クラウド同期を無効にしています。本番データは読み書きしません。</div>
+      <div class="cloud-subtle" id="cloudUserEmail"></div>
+      <div class="cloud-subtle" id="cloudLastSync">最終同期：未同期</div>
+      <div class="cloud-subtle cloud-uid" id="cloudUid"></div>
+    </div>
+    <div class="cloud-actions">
+      <button class="toolbar-button" id="cloudLoginBtn" type="button" disabled>試作版：同期無効</button>
+      <button class="toolbar-button" id="cloudSyncNowBtn" type="button" hidden>今すぐ同期</button>
+      <button class="toolbar-button" id="cloudLogoutBtn" type="button" hidden>ログアウト</button>
+      <button class="toolbar-button" id="cloudCloseBtn" type="button">閉じる</button>
+    </div>
+    <div class="member-note" style="margin-top:12px;">
+      試作版のデータは試作専用の保存領域に記録します。
+      本番へのデータ取り込み機能ではありません。
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const statusEl = document.getElementById('status');
+  const hitBtn = document.getElementById('hitBtn');
+  const restoreBtn = document.getElementById('restoreBtn');
+  const normalBtn = document.getElementById('modeNormal');
+  const finalBtn = document.getElementById('modeFinal');
+  const pillowToggleBtn = document.getElementById('pillowToggleBtn');
+  const tacticsBtn = document.getElementById('tacticsBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const cloudBtn = document.getElementById('cloudBtn');
+
+  const drawLayer = document.getElementById('drawLayer');
+  const savedDrawingsEl = document.getElementById('savedDrawings');
+  const previewDrawingEl = document.getElementById('previewDrawing');
+  const drawToolbar = document.getElementById('drawToolbar');
+  const toolSide = document.getElementById('toolSide');
+  const boardPanel = document.querySelector('.board-panel');
+  try { toolSide.value = localStorage.getItem('makura-preview-0018-tool-side-v1') === 'right' ? 'right' : 'left'; } catch {}
+  boardPanel.dataset.toolSide = toolSide.value;
+  toolSide.addEventListener('change',()=>{boardPanel.dataset.toolSide=toolSide.value;try{localStorage.setItem('makura-preview-0018-tool-side-v1',toolSide.value);}catch{} window.dispatchEvent(new Event('resize'));});
+  const membersBtn = document.getElementById('membersBtn');
+  const swapTeamSidesBtn = document.getElementById('swapTeamSidesBtn');
+  const toggleDrawToolsBtn = document.getElementById('toggleDrawToolsBtn');
+  const toolMove = document.getElementById('toolMove');
+  const toolArrowMove = document.getElementById('toolArrowMove');
+  const toolArrowThrow = document.getElementById('toolArrowThrow');
+  const toolLine = document.getElementById('toolLine');
+  const toolErase = document.getElementById('toolErase');
+  const clearDrawingsBtn = document.getElementById('clearDrawingsBtn');
+
+  const tacticsModal = document.getElementById('tacticsModal');
+  const tacticNameInput = document.getElementById('tacticNameInput');
+  const tacticMemoInput = document.getElementById('tacticMemoInput');
+  const saveTacticBtn = document.getElementById('saveTacticBtn');
+  const overwriteTacticBtn = document.getElementById('overwriteTacticBtn');
+  const currentTacticLabel = document.getElementById('currentTacticLabel');
+  const tacticList = document.getElementById('tacticList');
+  const closeTacticsBtn = document.getElementById('closeTacticsBtn');
+
+  const boardTacticName = document.getElementById('boardTacticName');
+  const boardMemberSetName = document.getElementById('boardMemberSetName');
+  const boardTacticDirty = document.getElementById('boardTacticDirty');
+  const boardTacticMemo = document.getElementById('boardTacticMemo');
+  const quickSaveBtn = document.getElementById('quickSaveBtn');
+  const screenshotBtn = document.getElementById('screenshotBtn');
+
+  const membersModal = document.getElementById('membersModal');
+  const lineupGrid = document.getElementById('lineupGrid');
+  const enemyRosterGrid = document.getElementById('enemyRosterGrid');
+  const saveMembersBtn = document.getElementById('saveMembersBtn');
+  const closeMembersBtn = document.getElementById('closeMembersBtn');
+  const ownMembersTab = document.getElementById('ownMembersTab');
+  const enemyMembersTab = document.getElementById('enemyMembersTab');
+  const ownMembersPanel = document.getElementById('ownMembersPanel');
+  const enemyMembersPanel = document.getElementById('enemyMembersPanel');
+
+  const toast = document.getElementById('toast');
+
+  const zoneIds = [
+    'mineCaptainZone', 'mineLiberoZone', 'enemyLiberoZone', 'enemyCaptainZone'
+  ];
+
+  let selectedId = null;
+  let mode = 'normal';
+  let showPillows = false;
+  let drawTool = 'move';
+  let lastDrawTool = 'arrowMove', strokeTool = null;
+  let drawings = [];
+  let selectedTextId = null, nextTextSize = 24, textResizeStarted = false;
+  let textEditorTarget = null, textComposing = false;
+  const boardTextSize = document.getElementById('boardTextSize');
+  const boardTextControls = document.getElementById('boardTextControls');
+  const boardTextEditor = document.getElementById('boardTextEditor');
+  const boardTextInput = document.getElementById('boardTextInput');
+  const boardTextForm = document.getElementById('boardTextForm');
+  const editBoardText = document.getElementById('editBoardText');
+  let teamsSwapped = false;
+  let drawingStart = null;
+  let inkPoints = [], inkPointer = null;
+  const inkUndo = [], inkRedo = [];
+  function rememberInk(){inkUndo.push(clone(drawings)); if(inkUndo.length>100) inkUndo.shift(); inkRedo.length=0;}
+  let currentTacticId = null;
+
+  const MEMBERS_KEY = 'makura-preview-0018-members-v1';
+  const MEMBER_SETS_KEY = 'makura-preview-0018-member-sets-v2';
+  const ACTIVE_MEMBER_SET_KEY = 'makura-preview-0018-active-member-set-v2';
+  const enemyLegacyPositionIds = ['enemy-cap','enemy-lib','enemy-a1','enemy-a2','enemy-a3'];
+  let memberSets = loadMemberSets();
+  let activeMemberSetId = localStorage.getItem(ACTIVE_MEMBER_SET_KEY) || memberSets[0].id;
+  if (!memberSets.some(set => set.id === activeMemberSetId)) activeMemberSetId = memberSets[0].id;
+  const WORKING_TEAM_KEY = 'makura-preview-0018-working-teams-v1';
+  let workingTeam = null;
+  try { workingTeam = normalizeWorkingTeam(JSON.parse(localStorage.getItem(WORKING_TEAM_KEY) || 'null')); } catch {}
+  let members = activeMemberSet().members;
+
+  const defaults = [
+    // 自チーム
+    // 試合開始時：自チームは下側。L→A1→A2→A3の待機布団はコート下に横一列。
+    { id:'mine-cap', kind:'player', team:'mine', role:'captain', label:'大', x:.740, y:.787, out:false },
+    { id:'mine-lib', kind:'player', team:'mine', role:'libero', label:'L', x:.266, y:.932, out:false },
+    { id:'mine-a1', kind:'player', team:'mine', role:'attacker', number:1, label:'A1', x:.416, y:.932, out:false },
+    { id:'mine-a2', kind:'player', team:'mine', role:'attacker', number:2, label:'A2', x:.566, y:.932, out:false },
+    { id:'mine-a3', kind:'player', team:'mine', role:'attacker', number:3, label:'A3', x:.716, y:.932, out:false },
+
+    // 自チームサポート：下側左端、リベロ布団の左に3人
+    { id:'mine-s1', kind:'player', team:'mine', role:'support', number:1, label:'S1', x:.060, y:.932, out:false },
+    { id:'mine-s2', kind:'player', team:'mine', role:'support', number:2, label:'S2', x:.110, y:.932, out:false },
+    { id:'mine-s3', kind:'player', team:'mine', role:'support', number:3, label:'S3', x:.160, y:.932, out:false },
+
+    // 相手：A1→A2→A3→Lの待機布団はコート上に横一列
+    { id:'enemy-cap', kind:'player', team:'enemy', role:'captain', label:'大', x:.260, y:.213, out:false },
+    { id:'enemy-a1', kind:'player', team:'enemy', role:'attacker', number:1, label:'A1', x:.266, y:.068, out:false },
+    { id:'enemy-a2', kind:'player', team:'enemy', role:'attacker', number:2, label:'A2', x:.416, y:.068, out:false },
+    { id:'enemy-a3', kind:'player', team:'enemy', role:'attacker', number:3, label:'A3', x:.566, y:.068, out:false },
+    { id:'enemy-lib', kind:'player', team:'enemy', role:'libero', label:'L', x:.716, y:.068, out:false },
+
+    // 相手チームサポート：自チームと対称に上側右端へ3人
+    { id:'enemy-s1', kind:'player', team:'enemy', role:'support', number:1, label:'S1', x:.840, y:.068, out:false },
+    { id:'enemy-s2', kind:'player', team:'enemy', role:'support', number:2, label:'S2', x:.890, y:.068, out:false },
+    { id:'enemy-s3', kind:'player', team:'enemy', role:'support', number:3, label:'S3', x:.940, y:.068, out:false },
+
+    // 枕：各コートの前端から1.8mラインに5個横並び
+    { id:'mp1', kind:'pillow', team:'mine', x:.32, y:.694 },
+    { id:'mp2', kind:'pillow', team:'mine', x:.41, y:.694 },
+    { id:'mp3', kind:'pillow', team:'mine', x:.50, y:.694 },
+    { id:'mp4', kind:'pillow', team:'mine', x:.59, y:.694 },
+    { id:'mp5', kind:'pillow', team:'mine', x:.68, y:.694 },
+
+    { id:'ep1', kind:'pillow', team:'enemy', x:.32, y:.306 },
+    { id:'ep2', kind:'pillow', team:'enemy', x:.41, y:.306 },
+    { id:'ep3', kind:'pillow', team:'enemy', x:.50, y:.306 },
+    { id:'ep4', kind:'pillow', team:'enemy', x:.59, y:.306 },
+    { id:'ep5', kind:'pillow', team:'enemy', x:.68, y:.306 },
+  ];
+
+  let pieces = clone(defaults);
+
+  function clone(v) {
+    return JSON.parse(JSON.stringify(v));
+  }
+
+  function blankMembers() {
+    return Array.from({length: 10}, (_, i) => ({
+      id: `m${i + 1}`,
+      name: '',
+      hand: ''
+    }));
+  }
+
+  function blankEnemies() {
+    return Array.from({length: 10}, (_, i) => ({
+      id: `e${i + 1}`,
+      name: '',
+      hand: ''
+    }));
+  }
+
+  function normalizeHand(value) {
+    return ['right','left','both'].includes(value) ? value : '';
+  }
+
+  function nameDisplayUnits(value) {
+    return Array.from(String(value || '')).reduce((total, char) => {
+      const code = char.codePointAt(0);
+      return total + (code <= 0x7f || (code >= 0xff61 && code <= 0xff9f) ? 1 : 2);
+    }, 0);
+  }
+
+  function trimMemberName(value, maxUnits = 6) {
+    let result = '';
+    let units = 0;
+    for (const char of Array.from(String(value || '').trim())) {
+      const code = char.codePointAt(0);
+      const next = code <= 0x7f || (code >= 0xff61 && code <= 0xff9f) ? 1 : 2;
+      if (units + next > maxUnits) break;
+      result += char;
+      units += next;
+    }
+    return result;
+  }
+
+  function normalizeMembers(list) {
+    const byId = new Map((Array.isArray(list) ? list : []).map(m => [m.id, m]));
+    return blankMembers().map(base => {
+      const saved = byId.get(base.id) || {};
+      return {
+        id: base.id,
+        name: typeof saved.name === 'string' ? trimMemberName(saved.name) : '',
+        hand: normalizeHand(saved.hand)
+      };
+    });
+  }
+
+  function normalizeEnemies(list) {
+    const byId = new Map((Array.isArray(list) ? list : []).map(m => [m.id, m]));
+    return blankEnemies().map((base, index) => {
+      const legacyId = enemyLegacyPositionIds[index];
+      const saved = byId.get(base.id) || (legacyId ? byId.get(legacyId) : null) || {};
+      return {
+        id: base.id,
+        name: typeof saved.name === 'string' ? trimMemberName(saved.name) : '',
+        hand: normalizeHand(saved.hand)
+      };
+    });
+  }
+
+  function normalizeEnemySlots(value) {
+    return Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {}).filter(([key, id]) =>
+      /^enemy-(cap|lib|[as][1-3]|bench[12])$/.test(key) && (id === '' || /^e([1-9]|10)$/.test(id))));
+  }
+
+  function restoreEnemyAssignments() {
+    const slots = activeMemberSet().enemySlots || {};
+    enemyPositionIds.forEach((id, index) => {
+      const piece = pieces.find(item => item.id === id);
+      if (piece) piece.memberId = Object.hasOwn(slots, id) ? slots[id] : `e${index + 1}`;
+    });
+  }
+
+  function makeMemberSet(name, source = null) {
+    return {
+      id: `set-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,
+      name: String(name || '大会メンバー').trim().slice(0, 30) || '大会メンバー',
+      ownSlots: source?.ownSlots ? normalizeTeamSlots(source.ownSlots, 'mine') : undefined,
+      members: normalizeMembers(source?.members),
+      enemySlots: normalizeEnemySlots(source?.enemySlots),
+      enemies: normalizeEnemies(source?.enemies)
+    };
+  }
+
+  function loadMemberSets() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(MEMBER_SETS_KEY) || 'null');
+      if (Array.isArray(stored) && stored.length) {
+        return stored.map(set => ({
+          id: String(set.id || `set-${Date.now()}`),
+          name: String(set.name || '大会メンバー').slice(0, 30),
+          ...(set.deletedAt ? {deletedAt: Number(set.deletedAt)} : {}),
+          ownSlots: set.ownSlots ? normalizeTeamSlots(set.ownSlots, 'mine') : undefined,
+        members: normalizeMembers(set.members),
+          enemySlots: normalizeEnemySlots(set.enemySlots),
+          enemies: normalizeEnemies(set.enemies)
+        }));
+      }
+    } catch {}
+
+    const legacy = loadMembers();
+    return [{ id:'set-default', name:'現在のメンバー', members:legacy, enemies:blankEnemies() }];
+  }
+
+  function activeMemberSet() {
+    if (workingTeam) return workingTeam;
+    return memberSets.find(set => set.id === activeMemberSetId) || memberSets[0];
+  }
+
+  function selectMemberSet(id) {
+    const next = memberSets.find(set => set.id === id);
+    if (!next) return;
+    workingTeam = null;
+    localStorage.removeItem(WORKING_TEAM_KEY);
+    activeMemberSetId = next.id;
+    members = next.members;
+    restoreEnemyAssignments();
+    localStorage.setItem(ACTIVE_MEMBER_SET_KEY, activeMemberSetId);
+  }
+
+  function loadMembers() {
+    try {
+      const raw = localStorage.getItem(MEMBERS_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (!Array.isArray(parsed)) return blankMembers();
+
+      const byId = new Map(parsed.map(m => [m.id, m]));
+      return blankMembers().map(base => {
+        const saved = byId.get(base.id);
+        return {
+          id: base.id,
+          name: saved && typeof saved.name === 'string'
+            ? trimMemberName(saved.name)
+            : '',
+          hand: normalizeHand(saved?.hand)
+        };
+      });
+    } catch {
+      return blankMembers();
+    }
+  }
+
+  function saveMembersToStorage() {
+    const set = activeMemberSet();
+    set.members = normalizeMembers(members);
+    members = set.members;
+    if (workingTeam) persistWorkingTeam();
+    localStorage.setItem(MEMBER_SETS_KEY, JSON.stringify(memberSets));
+    localStorage.setItem(ACTIVE_MEMBER_SET_KEY, activeMemberSetId);
+    localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
+    window.MakuraCloud?.schedulePush?.();
+  }
+
+  function memberName(memberId) {
+    if (!memberId) return '';
+    return members.find(m => m.id === memberId)?.name || '';
+  }
+
+  function playerProfile(p) {
+    if (!p || p.kind !== 'player') return null;
+    if (p.team === 'mine') return members.find(m => m.id === p.memberId) || null;
+    return activeMemberSet().enemies.find(m => m.id === p.memberId)
+      || activeMemberSet().enemies.find(m => m.id === p.id)
+      || null;
+  }
+
+  const ownPositionIds = [
+    'mine-cap', 'mine-lib', 'mine-a1', 'mine-a2',
+    'mine-a3', 'mine-s1', 'mine-s2', 'mine-s3'
+  ];
+
+  const enemyPositionIds = [
+    'enemy-cap', 'enemy-lib', 'enemy-a1', 'enemy-a2',
+    'enemy-a3', 'enemy-s1', 'enemy-s2', 'enemy-s3'
+  ];
+
+  const ownPositionLabels = {
+    'mine-cap': '大将',
+    'mine-lib': 'L',
+    'mine-a1': 'A1',
+    'mine-a2': 'A2',
+    'mine-a3': 'A3',
+    'mine-s1': 'S1',
+    'mine-s2': 'S2',
+    'mine-s3': 'S3'
+  };
+
+  const lineupSlotIds = [
+    'mine-cap', 'mine-lib', 'mine-a1', 'mine-a2',
+    'mine-a3', 'mine-s1', 'mine-s2', 'mine-s3',
+    'bench1', 'bench2'
+  ];
+
+  const enemyLineupSlotIds = [
+    'enemy-cap', 'enemy-lib', 'enemy-a1', 'enemy-a2',
+    'enemy-a3', 'enemy-s1', 'enemy-s2', 'enemy-s3',
+    'enemy-bench1', 'enemy-bench2'
+  ];
+
+  const lineupSlotLabels = {
+    'mine-cap': '大将',
+    'mine-lib': 'L',
+    'mine-a1': 'A1',
+    'mine-a2': 'A2',
+    'mine-a3': 'A3',
+    'mine-s1': 'S1',
+    'mine-s2': 'S2',
+    'mine-s3': 'S3',
+    'bench1': '控え1',
+    'bench2': '控え2'
+  };
+  Object.assign(lineupSlotLabels, {
+    'enemy-cap':'大将', 'enemy-lib':'L', 'enemy-a1':'A1', 'enemy-a2':'A2',
+    'enemy-a3':'A3', 'enemy-s1':'S1', 'enemy-s2':'S2', 'enemy-s3':'S3',
+    'enemy-bench1':'控え1', 'enemy-bench2':'控え2'
+  });
+
+  let draftMembers = [];
+  let draftEnemies = [];
+  let draftSlots = {};
+  let lineupDrag = null;
+  let memberEditorTeam = 'mine';
+
+  function setMemberEditorTeam(team) {
+    memberEditorTeam = team === 'enemy' ? 'enemy' : 'mine';
+    const own = memberEditorTeam === 'mine';
+    ownMembersTab.classList.toggle('active', own);
+    enemyMembersTab.classList.toggle('active', !own);
+    ownMembersTab.setAttribute('aria-selected', String(own));
+    enemyMembersTab.setAttribute('aria-selected', String(!own));
+    ownMembersPanel.hidden = !own;
+    enemyMembersPanel.hidden = own;
+  }
+
+  function buildCurrentLineupSlots(team = 'mine') {
+    const result = {};
+    const used = new Set();
+    const positionIds = team === 'enemy' ? enemyPositionIds : ownPositionIds;
+    const profiles = team === 'enemy' ? activeMemberSet().enemies : members;
+    const benchIds = team === 'enemy' ? ['enemy-bench1','enemy-bench2'] : ['bench1','bench2'];
+
+    positionIds.forEach(pieceId => {
+      const p = pieces.find(piece => piece.id === pieceId);
+      const memberId = p?.memberId || '';
+      if (p && Object.hasOwn(p, 'memberId') && memberId === '') result[pieceId] = '';
+
+      if (memberId && profiles.some(m => m.id === memberId) && !used.has(memberId)) {
+        result[pieceId] = memberId;
+        used.add(memberId);
+      }
+    });
+
+    const remaining = profiles.map(m => m.id).filter(id => !used.has(id));
+
+    positionIds.forEach(pieceId => {
+      if (!Object.hasOwn(result, pieceId)) result[pieceId] = remaining.shift() || '';
+    });
+
+    for (const id of benchIds) {
+      const stored = team === 'enemy' ? activeMemberSet().enemySlots : activeMemberSet().ownSlots;
+      const preferred = stored?.[id];
+      if (stored && Object.hasOwn(stored, id) && (preferred === '' || remaining.includes(preferred))) {
+        result[id] = preferred;
+        if (preferred) remaining.splice(remaining.indexOf(preferred), 1);
+      } else result[id] = remaining.shift() || '';
+    }
+
+    return result;
+  }
+
+  function draftMemberBySlot(slotId) {
+    const memberId = draftSlots[slotId];
+    const profiles = slotId.startsWith('enemy-') ? draftEnemies : draftMembers;
+    return profiles.find(m => m.id === memberId) || null;
+  }
+
+  function renderLineupModal() {
+    renderTeamLineup(lineupGrid, lineupSlotIds, 'bench1');
+    renderTeamLineup(enemyRosterGrid, enemyLineupSlotIds, 'enemy-bench1');
+    updateCurrentTacticBar();
+    window.dispatchEvent(new Event('makura-preview-0018-enemy-draft-change'));
+  }
+
+  function renderTeamLineup(grid, slotIds, firstBenchId) {
+    grid.replaceChildren();
+    slotIds.forEach(slotId => {
+      if (slotId === firstBenchId) {
+        const divider = document.createElement('div');
+        divider.className = 'lineup-divider';
+        divider.textContent = '控え';
+        grid.appendChild(divider);
+      }
+
+      const row = document.createElement('div');
+      row.className = 'lineup-slot';
+      row.dataset.slotId = slotId;
+
+      const grip = document.createElement('button');
+      grip.type = 'button';
+      grip.className = 'lineup-grip';
+      grip.textContent = '≡';
+      grip.draggable = false;
+      grip.setAttribute('aria-label', `${lineupSlotLabels[slotId]}をドラッグして入れ替え`);
+
+      const role = document.createElement('div');
+      role.className = 'lineup-role';
+      role.textContent = lineupSlotLabels[slotId];
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'lineup-input';
+      input.placeholder = '名前';
+
+      const member = draftMemberBySlot(slotId);
+      input.value = member?.name || '';
+
+      let isComposingName = false;
+
+      const commitName = () => {
+        const current = draftMemberBySlot(slotId);
+        if (!current) return;
+
+        const value = trimMemberName(input.value);
+        current.name = value;
+        if (input.value !== value) input.value = value;
+      };
+
+      input.addEventListener('compositionstart', () => {
+        isComposingName = true;
+      });
+
+      input.addEventListener('compositionend', () => {
+        isComposingName = false;
+        commitName();
+      });
+
+      input.addEventListener('input', () => {
+        if (isComposingName) return;
+        commitName();
+      });
+
+      input.addEventListener('blur', commitName);
+
+      const hand = document.createElement('select');
+      hand.className = 'hand-select';
+      [['','未設定'],['right','右利き'],['left','左利き'],['both','両利き']].forEach(([value, label]) => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        hand.appendChild(option);
+      });
+      hand.value = member?.hand || '';
+      hand.addEventListener('change', () => {
+        const current = draftMemberBySlot(slotId);
+        if (current) current.hand = normalizeHand(hand.value);
+      });
+
+      bindLineupDrag(grip, slotId);
+
+      row.append(grip, role, input, hand);
+      grid.appendChild(row);
+    });
+  }
+
+  function openMembersModal() {
+    draftMembers = clone(members);
+    draftEnemies = clone(activeMemberSet().enemies);
+    draftSlots = {...buildCurrentLineupSlots('mine'), ...buildCurrentLineupSlots('enemy')};
+    renderLineupModal();
+    setMemberEditorTeam('mine');
+    membersModal.hidden = false;
+  }
+
+  ownMembersTab.addEventListener('click', () => setMemberEditorTeam('mine'));
+  enemyMembersTab.addEventListener('click', () => setMemberEditorTeam('enemy'));
+  function bindLineupDrag(handle, sourceSlotId) {
+    handle.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+
+      lineupDrag = {
+        pointerId: e.pointerId,
+        sourceSlotId,
+        handle,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        ghost: null
+      };
+
+      try { handle.setPointerCapture(e.pointerId); } catch {}
+    });
+
+    handle.addEventListener('pointermove', e => {
+      if (!lineupDrag || lineupDrag.pointerId !== e.pointerId) return;
+
+      const dist = Math.hypot(e.clientX - lineupDrag.startX, e.clientY - lineupDrag.startY);
+      if (!lineupDrag.moved && dist < 5) return;
+
+      if (!lineupDrag.moved) {
+        lineupDrag.moved = true;
+        handle.classList.add('lineup-dragging');
+        document.body.classList.add('lineup-reordering');
+
+        const member = draftMemberBySlot(sourceSlotId);
+        const ghost = document.createElement('div');
+        ghost.className = 'lineup-ghost';
+        ghost.textContent = member?.name || lineupSlotLabels[sourceSlotId];
+        document.body.appendChild(ghost);
+        lineupDrag.ghost = ghost;
+      }
+
+      if (lineupDrag.ghost) {
+        lineupDrag.ghost.style.left = `${e.clientX}px`;
+        lineupDrag.ghost.style.top = `${e.clientY}px`;
+      }
+
+      highlightLineupDrop(e.clientX, e.clientY);
+    });
+
+    const finish = e => {
+      if (!lineupDrag || lineupDrag.pointerId !== e.pointerId) return;
+
+      try { handle.releasePointerCapture(e.pointerId); } catch {}
+
+      if (lineupDrag.moved) {
+        const targetSlotId = lineupDropTarget(e.clientX, e.clientY);
+
+        if (targetSlotId && targetSlotId !== sourceSlotId) {
+          const tmp = draftSlots[sourceSlotId];
+          draftSlots[sourceSlotId] = draftSlots[targetSlotId];
+          draftSlots[targetSlotId] = tmp;
+          renderLineupModal();
+        }
+      }
+
+      cleanupLineupDrag();
+    };
+
+    handle.addEventListener('pointerup', finish);
+    handle.addEventListener('pointercancel', cleanupLineupDrag);
+  }
+
+  function lineupDropTarget(x, y) {
+    const el = document.elementFromPoint(x, y);
+    const row = el?.closest('.lineup-slot');
+    return row?.dataset.slotId || null;
+  }
+
+  function highlightLineupDrop(x, y) {
+    document.querySelectorAll('.lineup-slot.drag-over')
+      .forEach(el => el.classList.remove('drag-over'));
+
+    const targetId = lineupDropTarget(x, y);
+    if (!targetId) return;
+
+    const row = lineupGrid.querySelector(`.lineup-slot[data-slot-id="${targetId}"]`);
+    row?.classList.add('drag-over');
+  }
+
+  function cleanupLineupDrag() {
+    document.querySelectorAll('.lineup-slot.drag-over')
+      .forEach(el => el.classList.remove('drag-over'));
+
+    if (lineupDrag?.handle) lineupDrag.handle.classList.remove('lineup-dragging');
+    if (lineupDrag?.ghost) lineupDrag.ghost.remove();
+    document.body.classList.remove('lineup-reordering');
+
+    lineupDrag = null;
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => toast.classList.remove('show'), 1500);
+  }
+
+  function pieceName(p) {
+    const side = p.team === 'mine' ? '自チーム' : '相手';
+    if (p.kind === 'pillow') return `${side}の枕`;
+
+    const assigned = playerProfile(p)?.name || '';
+    const suffix = assigned ? ` ${assigned}` : '';
+
+    if (p.role === 'captain') return `${side} 大将${suffix}`;
+    if (p.role === 'libero') return `${side} リベロ${suffix}`;
+    if (p.role === 'support') return `自チーム サポート${p.number}${suffix}`;
+    return `${side} アタッカー${p.number}${suffix}`;
+  }
+
+  function setPosition(el, p) {
+    el.style.left = `${p.x * 100}%`;
+    el.style.top = `${p.y * 100}%`;
+  }
+
+  function isLiberoInGuardZone(p) {
+    if (p.kind !== 'player' || p.role !== 'libero' || p.out || mode !== 'normal') {
+      return false;
+    }
+
+    // court-wrap: left/right 18%, top/bottom 12%
+    // リベロエリアは公式比率を縦向きにした帯。
+    const withinCourtX = p.x >= 0.18 && p.x <= 0.82;
+
+    if (!withinCourtX) return false;
+
+    if ((p.team === 'enemy') !== teamsSwapped) {
+      // 表示上側チームのリベロ帯
+      return p.y >= 0.368 && p.y <= 0.431;
+    }
+
+    // 下側チームのリベロ帯
+    return p.y >= 0.569 && p.y <= 0.632;
+  }
+
+  function updateLiberoGuardClass(el, p) {
+    el.classList.toggle('libero-guard', isLiberoInGuardZone(p));
+  }
+
+
+  function stagePointFromEvent(e) {
+    const rect = stage.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+    };
+  }
+
+  function drawingSvgElement(d, isPreview = false) {
+    const ns = 'http://www.w3.org/2000/svg';
+    if (d.kind === 'text') {
+      const text = document.createElementNS(ns, 'text');
+      text.setAttribute('x', String(d.x1 * 1000));
+      text.setAttribute('y', String(d.y1 * 1000));
+      text.setAttribute('font-size', String(validTextSize(d.fontSize) * 1.4));
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('dominant-baseline', 'middle');
+      text.setAttribute('class', 'board-ink-text' + (d.id === selectedTextId && drawTool === 'text' ? ' selected' : ''));
+      text.textContent = cleanBoardText(d.text);
+      return text;
+    }
+    const line = document.createElementNS(ns, d.kind === 'pen' ? 'polyline' : d.kind === 'circle' ? 'ellipse' : 'line');
+    line.setAttribute('fill','none');
+    if(d.kind === 'pen') line.setAttribute('points',d.points.map(p=>`${p.x*1000},${p.y*1000}`).join(' '));
+    if(d.kind === 'circle') {line.setAttribute('cx',(d.x1+d.x2)*500);line.setAttribute('cy',(d.y1+d.y2)*500);line.setAttribute('rx',Math.abs(d.x2-d.x1)*500);line.setAttribute('ry',Math.abs(d.y2-d.y1)*500);}
+
+    line.setAttribute('x1', String(d.x1 * 1000));
+    line.setAttribute('y1', String(d.y1 * 1000));
+    line.setAttribute('x2', String(d.x2 * 1000));
+    line.setAttribute('y2', String(d.y2 * 1000));
+    line.setAttribute('class', `draw-path ${d.kind === 'throw' ? 'throw' : 'move'}`);
+
+    if (d.kind === 'move') {
+      line.setAttribute('marker-end', 'url(#arrowMove)');
+    } else if (d.kind === 'throw') {
+      line.setAttribute('marker-end', 'url(#arrowThrow)');
+    }
+
+    if (isPreview) {
+      line.setAttribute('opacity', '.55');
+      line.setAttribute('stroke-dasharray', '8 6');
+    }
+
+    return line;
+  }
+
+  function renderDrawings() {
+    savedDrawingsEl.replaceChildren();
+    if (!drawings.some(d => d.kind === 'text' && d.id === selectedTextId)) selectedTextId = null;
+
+    drawings.forEach(d => {
+      const el = drawingSvgElement(d);
+      el.dataset.drawingId = d.id;
+
+      if (drawTool === 'erase') {
+        el.classList.add('erase-target');
+        el.style.pointerEvents = d.kind === 'text' ? 'all' : 'stroke';
+        el.addEventListener('pointerdown', e => {
+          e.stopPropagation();
+          e.preventDefault();
+          rememberInk();
+          drawings = drawings.filter(item => item.id !== d.id);
+          renderDrawings();
+          updateCurrentTacticBar();
+          updateOverwriteUI();
+          showToast('描画を削除しました');
+        });
+      }
+
+      if (d.kind === 'text' && drawTool === 'text') {
+        el.style.pointerEvents = 'all';
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', '文字を選択：' + cleanBoardText(d.text));
+        el.addEventListener('pointerdown', e => {
+          e.stopPropagation(); e.preventDefault();
+          selectedTextId = d.id; nextTextSize = validTextSize(d.fontSize);
+          textResizeStarted = false; renderDrawings();
+        });
+        el.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault(); selectedTextId = d.id; nextTextSize = validTextSize(d.fontSize);
+            renderDrawings(); openBoardTextEditor({id:d.id});
+          }
+        });
+      }
+      savedDrawingsEl.appendChild(el);
+    });
+    updateTextControls();
+  }
+
+  function validTextSize(value) { return Math.max(12, Math.min(48, Number(value) || 24)); }
+  function cleanBoardText(value) { return Array.from(String(value ?? '').replace(/[\r\n\t]+/g, ' ').trim()).slice(0,20).join(''); }
+  function updateTextControls() {
+    boardTextControls.hidden = drawTool !== 'text';
+    const selected = drawings.find(d => d.kind === 'text' && d.id === selectedTextId);
+    const size = selected ? validTextSize(selected.fontSize) : nextTextSize;
+    boardTextSize.value = String(size);
+    document.getElementById('boardTextSizeValue').value = String(size);
+    editBoardText.disabled = !selected;
+  }
+  function openBoardTextEditor(target) {
+    textEditorTarget = target; textComposing = false;
+    const current = target.id && drawings.find(d => d.kind === 'text' && d.id === target.id);
+    boardTextInput.value = current ? current.text : '';
+    document.getElementById('boardTextTitle').textContent = current ? '文字を書き直す' : '盤面に文字を置く';
+    boardTextEditor.hidden = false; boardTextInput.focus();
+  }
+  function closeBoardTextEditor() {
+    boardTextEditor.hidden = true; textEditorTarget = null; textComposing = false;
+    document.getElementById('toolText').focus();
+  }
+  boardTextInput.addEventListener('compositionstart', () => { textComposing = true; });
+  boardTextInput.addEventListener('compositionend', () => { textComposing = false; });
+  boardTextInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.isComposing || textComposing || e.keyCode === 229)) e.preventDefault();
+  });
+  boardTextEditor.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !e.isComposing && !textComposing) { e.preventDefault(); closeBoardTextEditor(); }
+    if (e.key === 'Tab') {
+      const fields = [...boardTextForm.querySelectorAll('input,button')];
+      if (e.shiftKey && document.activeElement === fields[0]) { e.preventDefault(); fields.at(-1).focus(); }
+      else if (!e.shiftKey && document.activeElement === fields.at(-1)) { e.preventDefault(); fields[0].focus(); }
+    }
+  });
+  document.getElementById('cancelBoardText').onclick = closeBoardTextEditor;
+  editBoardText.onclick = () => { if (selectedTextId) openBoardTextEditor({id:selectedTextId}); };
+  boardTextForm.addEventListener('submit', e => {
+    e.preventDefault();
+    if (textComposing || !textEditorTarget) return;
+    const text = cleanBoardText(boardTextInput.value);
+    if (!text) { boardTextInput.focus(); return; }
+    const current = textEditorTarget.id && drawings.find(d => d.kind === 'text' && d.id === textEditorTarget.id);
+    if (current) {
+      if (current.text !== text) { rememberInk(); current.text = text; }
+    } else {
+      rememberInk();
+      const id = `text-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+      drawings.push({id,kind:'text',x1:textEditorTarget.x,y1:textEditorTarget.y,x2:textEditorTarget.x,y2:textEditorTarget.y,text,fontSize:nextTextSize});
+      selectedTextId = id;
+    }
+    closeBoardTextEditor(); renderDrawings(); updateCurrentTacticBar(); updateOverwriteUI();
+  });
+  boardTextSize.addEventListener('input', () => {
+    const size = validTextSize(boardTextSize.value);
+    nextTextSize = size;
+    const selected = drawings.find(d => d.kind === 'text' && d.id === selectedTextId);
+    if (selected && validTextSize(selected.fontSize) !== size) {
+      if (!textResizeStarted) { rememberInk(); textResizeStarted = true; }
+      selected.fontSize = size;
+    }
+    renderDrawings(); updateCurrentTacticBar(); updateOverwriteUI();
+  });
+  boardTextSize.addEventListener('change', () => { textResizeStarted = false; });
+  boardTextSize.addEventListener('pointercancel', () => { textResizeStarted = false; });
+
+  function setDrawTool(tool) {
+    selectedTextId = null; textResizeStarted = false;
+    drawTool = tool;
+    if (!['move','erase'].includes(tool)) lastDrawTool = tool;
+    strokeTool = null;
+    drawingStart = null;
+    inkPointer=null;
+    previewDrawingEl.replaceChildren();
+
+    [toolMove, toolArrowMove, toolArrowThrow, toolLine, toolErase, document.getElementById('toolPen'), document.getElementById('toolCircle'), document.getElementById('toolText')].forEach(btn => btn.classList.remove('active'));
+
+    const activeMap = {
+      move: toolMove,
+      arrowMove: toolArrowMove,
+      arrowThrow: toolArrowThrow,
+      line: toolLine,
+      pen: document.getElementById('toolPen'),
+      circle: document.getElementById('toolCircle'),
+      text: document.getElementById('toolText'),
+      erase: toolErase
+    };
+
+    activeMap[tool]?.classList.add('active');
+    stage.classList.toggle('drawing-mode', tool !== 'move');
+    stage.classList.toggle('auto-draw', tool === 'move');
+    const labels={arrowMove:'移動矢印',arrowThrow:'投球矢印',pen:'自由線',circle:'円',text:'文字',line:'線',erase:'消す'};
+    document.getElementById('boardModeIndicator').textContent = tool === 'move' ? '駒：移動 ／ 空白：'+labels[lastDrawTool] : '描画：'+labels[tool];
+    Object.entries(activeMap).forEach(([name,button])=>button?.setAttribute('aria-pressed',String(name===tool)));
+
+    if (tool === 'move') statusEl.textContent = '駒をドラッグして配置してください。';
+    if (tool === 'arrowMove') statusEl.textContent = '始点から終点へドラッグすると「移動矢印」を描けます。';
+    if (tool === 'arrowThrow') statusEl.textContent = '始点から終点へドラッグすると「投球矢印」を描けます。';
+    if(tool === 'pen') statusEl.textContent='指・ペンで自由に描いてください。';
+    if(tool === 'circle') statusEl.textContent='ドラッグして円を描いてください。';
+    if(tool === 'text') statusEl.textContent='盤面をタップして文字を入力。置いた文字を選ぶとサイズ変更・書き直しができます。';
+    if (tool === 'line') statusEl.textContent = '始点から終点へドラッグすると線を描けます。';
+    if (tool === 'erase') statusEl.textContent = '消したい描画・文字をタップしてください。';
+
+    renderDrawings();
+  }
+
+  function startDrawing(e) {
+    if (drawTool === 'erase') return;
+    strokeTool = drawTool === 'move' ? lastDrawTool : drawTool;
+    e.preventDefault();
+    if(inkPointer !== null || e.isPrimary === false) return;
+    inkPointer=e.pointerId;
+    drawingStart = stagePointFromEvent(e);
+    inkPoints=[drawingStart];
+    try { drawLayer.setPointerCapture(e.pointerId); } catch {}
+  }
+
+  function moveDrawing(e) {
+    if (strokeTool === 'text') return;
+    if (!drawingStart || !strokeTool) return;
+    e.preventDefault();
+
+    if(e.pointerId !== inkPointer) return;
+    const end = stagePointFromEvent(e);
+    inkPoints.push(end);
+    const kind = strokeTool === 'arrowThrow' ? 'throw' : strokeTool === 'arrowMove' ? 'move' : strokeTool === 'pen' ? 'pen' : strokeTool === 'circle' ? 'circle' : 'line';
+    const preview = {
+      x1: drawingStart.x,
+      y1: drawingStart.y,
+      x2: end.x,
+      y2: end.y,
+      kind, points: inkPoints
+    };
+
+    previewDrawingEl.replaceChildren(drawingSvgElement(preview, true));
+  }
+
+  function endDrawing(e) {
+    if (!drawingStart || !strokeTool) return;
+    e.preventDefault();
+
+    if(e.pointerId !== inkPointer) return;
+    const end = stagePointFromEvent(e);
+    inkPoints.push(end);
+    const dx = end.x - drawingStart.x;
+    const dy = end.y - drawingStart.y;
+
+    if (strokeTool === 'text') {
+      const point = drawingStart;
+      drawingStart = null; inkPointer = null;
+      try { drawLayer.releasePointerCapture(e.pointerId); } catch {}
+      if (Math.hypot(dx,dy) < .02) { selectedTextId = null; updateTextControls(); openBoardTextEditor(point); }
+      return;
+    }
+
+    if (strokeTool === 'pen' ? inkPoints.some(p=>Math.hypot(p.x-drawingStart.x,p.y-drawingStart.y)>.004) : Math.hypot(dx, dy) > .004) {
+      rememberInk();
+      drawings.push({
+        id: `d-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,
+        x1: drawingStart.x,
+        y1: drawingStart.y,
+        x2: end.x,
+        y2: end.y,
+        kind: strokeTool === 'arrowThrow' ? 'throw' : strokeTool === 'arrowMove' ? 'move' : strokeTool === 'pen' ? 'pen' : strokeTool === 'circle' ? 'circle' : 'line', points: clone(inkPoints)
+      });
+    }
+
+    drawingStart = null;
+    inkPointer=null;
+    previewDrawingEl.replaceChildren();
+    renderDrawings();
+    updateCurrentTacticBar();
+    updateOverwriteUI();
+
+    try { drawLayer.releasePointerCapture(e.pointerId); } catch {}
+  }
+
+  drawLayer.addEventListener('pointerdown', startDrawing);
+  drawLayer.addEventListener('pointermove', moveDrawing);
+  drawLayer.addEventListener('pointerup', endDrawing);
+  drawLayer.addEventListener('pointercancel', () => {
+    drawingStart = null;
+    inkPointer=null;
+    previewDrawingEl.replaceChildren();
+  });
+
+  toolMove.addEventListener('click', () => {
+    setDrawTool('move');
+    render();
+  });
+
+  toolArrowMove.addEventListener('click', () => setDrawTool('arrowMove'));
+  toolArrowThrow.addEventListener('click', () => setDrawTool('arrowThrow'));
+  document.getElementById('toolPen').onclick=()=>setDrawTool('pen');
+  document.getElementById('toolCircle').onclick=()=>setDrawTool('circle');
+  document.getElementById('toolText').onclick=()=>setDrawTool('text');
+  function travelInk(from,to){if(!from.length)return;to.push(clone(drawings));drawings=from.pop();renderDrawings();updateCurrentTacticBar();updateOverwriteUI();}
+  document.getElementById('drawUndo').onclick=()=>travelInk(inkUndo,inkRedo);
+  document.getElementById('drawRedo').onclick=()=>travelInk(inkRedo,inkUndo);
+  toolLine.addEventListener('click', () => setDrawTool('line'));
+  toolErase.addEventListener('click', () => setDrawTool('erase'));
+
+  clearDrawingsBtn.addEventListener('click', () => {
+    if (!drawings.length) {
+      showToast('消す描画がありません');
+      return;
+    }
+    if (!confirm('描画・文字をすべて消しますか？')) return;
+    rememberInk();
+    drawings = [];
+    renderDrawings();
+    updateCurrentTacticBar();
+    updateOverwriteUI();
+    showToast('描画をすべて消しました');
+  });
+
+  function render() {
+    stage.querySelectorAll('.piece').forEach(el => el.remove());
+    swapTeamSidesBtn.classList.toggle('active', teamsSwapped);
+    swapTeamSidesBtn.textContent = teamsSwapped ? '自チームを下へ' : '自・相手 入替';
+
+    pieces.forEach(p => {
+      if (!showPillows && p.kind === 'pillow') return;
+
+      const el = document.createElement('div');
+      el.className = 'piece';
+      el.dataset.id = p.id;
+
+      if (p.kind === 'pillow') {
+        el.classList.add('pillow');
+      } else {
+        el.classList.add(p.team);
+        if (p.role === 'support') el.classList.add('support');
+        if (p.role === 'captain') {
+          el.classList.add('captain');
+        }
+        const profile = playerProfile(p);
+        const assignedName = profile?.name || '';
+
+        if (assignedName) {
+          el.classList.add('named');
+          const nameUnits = Math.max(1, Math.min(6, nameDisplayUnits(assignedName)));
+          el.classList.add(`name-${nameUnits}`);
+        }
+
+        const label = document.createElement('span');
+        label.className = 'piece-label';
+        label.textContent = assignedName || p.label;
+        el.appendChild(label);
+
+        if (assignedName) {
+          const roleLabel = document.createElement('span');
+          roleLabel.className = 'piece-role';
+          roleLabel.textContent = p.label;
+          el.appendChild(roleLabel);
+        }
+        if (profile?.hand === 'left' || profile?.hand === 'both') {
+          const hand = document.createElement('span');
+          hand.className = `hand-mark ${profile.hand}`;
+          hand.setAttribute('aria-label', profile.hand === 'left' ? '左利き' : '両利き');
+          el.appendChild(hand);
+        }
+        if (p.out) el.classList.add('out');
+      }
+
+      if (selectedId === p.id) el.classList.add('selected');
+      setPosition(el, p);
+      updateLiberoGuardClass(el, p);
+      bindDrag(el, p);
+      stage.appendChild(el);
+    });
+
+    updateSelectionUI();
+    applyMode();
+    renderDrawings();
+    updateCurrentTacticBar();
+    window.dispatchEvent(new Event('makura-preview-0018-opponent-change'));
+  }
+
+  function bindDrag(el, p) {
+    let pointerId = null;
+    let startClientX = 0;
+    let startClientY = 0;
+    let startX = p.x;
+    let startY = p.y;
+    let moved = false;
+
+    el.addEventListener('pointerdown', e => {
+      if (e.isPrimary === false || pointerId !== null) return;
+      e.preventDefault();
+      pointerId = e.pointerId;
+      startClientX = e.clientX;
+      startClientY = e.clientY;
+      startX = p.x;
+      startY = p.y;
+      moved = false;
+      try { el.setPointerCapture(pointerId); } catch {}
+    });
+
+    el.addEventListener('pointermove', e => {
+      if (e.pointerId !== pointerId) return;
+      const rect = stage.getBoundingClientRect();
+      const dx = (e.clientX - startClientX) / rect.width;
+      const dy = (e.clientY - startClientY) / rect.height;
+      if (Math.abs(e.clientX - startClientX) + Math.abs(e.clientY - startClientY) > 5) moved = true;
+
+      p.x = Math.max(.018, Math.min(.982, startX + dx));
+      p.y = Math.max(.025, Math.min(.975, startY + dy));
+      setPosition(el, p);
+      updateLiberoGuardClass(el, p);
+    });
+
+    const end = e => {
+      if (e.pointerId !== pointerId) return;
+      try { el.releasePointerCapture(pointerId); } catch {}
+      pointerId = null;
+
+      if (!moved && p.kind === 'player') {
+        selectedId = selectedId === p.id ? null : p.id;
+        render();
+      } else {
+        if (selectedId === p.id) updateSelectionUI();
+        updateCurrentTacticBar();
+        updateOverwriteUI();
+      }
+    };
+
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+
+  function selectedPiece() {
+    return pieces.find(p => p.id === selectedId) || null;
+  }
+
+  function updateSelectionUI() {
+    const p = selectedPiece();
+    hitBtn.hidden = true;
+    restoreBtn.hidden = true;
+    if (!p) {
+      statusEl.textContent = '駒をドラッグして配置。アタッカー・リベロをタップすると操作できます。';
+      return;
+    }
+
+    statusEl.textContent = `${pieceName(p)} を選択中`;
+
+
+    if (p.role === 'attacker' || p.role === 'libero') {
+      if (p.out) restoreBtn.hidden = false;
+      else {
+        hitBtn.textContent = p.role === 'libero' && mode === 'normal' ? 'OUTにする' : '💥 ヒット';
+        hitBtn.hidden = false;
+      }
+    }
+  }
+
+  function outPosition(p) {
+    // 待機・OUT用布団の中央位置。自チームは下、相手は上。
+    const mineX = {libero:.266, 1:.416, 2:.566, 3:.716};
+    const enemyX = {1:.266, 2:.416, 3:.566, libero:.716};
+    const key = p.role === 'libero' ? 'libero' : p.number;
+    return {
+      x: (p.team === 'mine' ? mineX : enemyX)[key] || .50,
+      y: teamsSwapped
+        ? (p.team === 'mine' ? .068 : .932)
+        : (p.team === 'mine' ? .932 : .068)
+    };
+  }
+
+  function invertDrawingY(drawing) {
+    const next = clone(drawing);
+    if (typeof next.y1 === 'number') next.y1 = 1 - next.y1;
+    if (typeof next.y2 === 'number') next.y2 = 1 - next.y2;
+    if (Array.isArray(next.points)) next.points = next.points.map(point => ({ ...point, y: 1 - point.y }));
+    return next;
+  }
+
+  swapTeamSidesBtn.addEventListener('click', () => {
+    pieces = pieces.map(piece => {
+      const next = { ...piece, y: 1 - piece.y };
+      if (typeof piece.prevY === 'number') next.prevY = 1 - piece.prevY;
+      return next;
+    });
+    drawings = drawings.map(invertDrawingY);
+    for (const history of [inkUndo, inkRedo]) {
+      for (let i = 0; i < history.length; i++) history[i] = history[i].map(invertDrawingY);
+    }
+    teamsSwapped = !teamsSwapped;
+    selectedId = null;
+    render();
+    updateOverwriteUI();
+    showToast(teamsSwapped ? '自チームを上側へ入れ替えました' : '自チームを下側へ戻しました');
+  });
+
+  hitBtn.addEventListener('click', () => {
+    const p = selectedPiece();
+    if (!p || (p.role !== 'attacker' && p.role !== 'libero') || p.out) return;
+
+    p.prevX = p.x;
+    p.prevY = p.y;
+    p.out = true;
+
+    const pos = outPosition(p);
+    p.x = pos.x;
+    p.y = pos.y;
+
+    showToast(`${pieceName(p)}：OUT`);
+    render();
+  });
+
+  restoreBtn.addEventListener('click', () => {
+    const p = selectedPiece();
+    if (!p || (p.role !== 'attacker' && p.role !== 'libero') || !p.out) return;
+
+    p.out = false;
+    if (typeof p.prevX === 'number' && typeof p.prevY === 'number') {
+      p.x = p.prevX;
+      p.y = p.prevY;
+    }
+    delete p.prevX;
+    delete p.prevY;
+
+    showToast(`${pieceName(p)}：復帰`);
+    render();
+  });
+
+  function applyMode() {
+    const normal = mode === 'normal';
+    normalBtn.classList.toggle('active', normal);
+    finalBtn.classList.toggle('active', !normal);
+    zoneIds.forEach(id => {
+      document.getElementById(id).style.display = normal ? '' : 'none';
+    });
+
+    stage.querySelectorAll('.piece').forEach(el => {
+      const p = pieces.find(piece => piece.id === el.dataset.id);
+      if (p) updateLiberoGuardClass(el, p);
+    });
+    updateSelectionUI();
+    updateCurrentTacticBar();
+  }
+
+  function updatePillowToggleUI() {
+    pillowToggleBtn.classList.toggle('active-toggle', !showPillows);
+    pillowToggleBtn.textContent = showPillows ? '枕なし' : '枕あり';
+  }
+
+  pillowToggleBtn.addEventListener('click', () => {
+    showPillows = !showPillows;
+    selectedId = null;
+    render();
+    updatePillowToggleUI();
+    showToast(showPillows ? '枕を表示しました' : '枕なしモード');
+  });
+
+  normalBtn.addEventListener('click', () => {
+    mode = 'normal';
+    applyMode();
+    showToast('通常モード');
+  });
+
+  finalBtn.addEventListener('click', () => {
+    mode = 'final30';
+    applyMode();
+    showToast('残り30秒モード');
+  });
+
+  function startFormation() {
+    const assignments = new Map(
+      pieces
+        .filter(p => p.kind === 'player' && Object.hasOwn(p, 'memberId'))
+        .map(p => [p.id, p.memberId])
+    );
+
+    pieces = clone(defaults);
+
+    pieces.forEach(p => {
+      if (assignments.has(p.id)) p.memberId = assignments.get(p.id);
+    });
+    selectedId = null;
+    mode = 'normal';
+    showPillows = false;
+    drawings = [];
+    teamsSwapped = false;
+    inkUndo.length=0;inkRedo.length=0;
+    currentTacticId = null;
+    setDrawTool('move');
+    render();
+    updatePillowToggleUI();
+    showToast('配置をリセットしました');
+  }
+
+  resetBtn.addEventListener('click', () => {
+    if (!confirm('配置をリセットしますか？')) return;
+    startFormation();
+  });
+
+
+  membersBtn.addEventListener('click', openMembersModal);
+
+  closeMembersBtn.addEventListener('click', () => {
+    membersModal.hidden = true;
+    cleanupLineupDrag();
+  });
+
+  membersModal.addEventListener('pointerdown', e => {
+    if (e.target === membersModal) {
+      membersModal.hidden = true;
+      cleanupLineupDrag();
+    }
+  });
+
+  saveMembersBtn.addEventListener('click', () => {
+    window.MakuraTeamEditor?.save();
+  });
+
+  for (const root of document.querySelectorAll('.app,.modal-backdrop')) for (const type of ['selectstart', 'contextmenu']) root.addEventListener(type, event => {
+    if (!event.target.closest('input,textarea,select,[contenteditable="true"],.cloud-uid')) event.preventDefault();
+  });
+
+  const TACTICS_KEY = 'makura-preview-0018-tactics-v1';
+
+  function getTactics() {
+    try {
+      const raw = localStorage.getItem(TACTICS_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function setTactics(list) {
+    localStorage.setItem(TACTICS_KEY, JSON.stringify(list));
+    window.MakuraCloud?.schedulePush?.();
+  }
+
+  function currentBoardSnapshot() {
+    return {
+      version: 3,
+      mode,
+      showPillows,
+      teamsSwapped,
+      workingTeam: workingTeam ? clone(workingTeam) : null,
+      pieces: clone(pieces),
+      drawings: clone(drawings)
+    };
+  }
+
+  function applyBoardSnapshot(data) {
+    if (!data || !Array.isArray(data.pieces)) throw new Error('invalid board data');
+
+    workingTeam = normalizeWorkingTeam(data.workingTeam);
+    members = activeMemberSet().members;
+    if (workingTeam) persistWorkingTeam(); else localStorage.removeItem(WORKING_TEAM_KEY);
+    const savedById = new Map(data.pieces.map(p => [p.id, p]));
+    pieces = defaults.map(base => {
+      const saved = savedById.get(base.id);
+      if (!saved) return clone(base);
+
+      const merged = { ...base, ...saved };
+
+      return merged;
+    });
+
+    mode = data.mode === 'final30' ? 'final30' : 'normal';
+    showPillows = data.showPillows !== false;
+    teamsSwapped = data.teamsSwapped === true;
+    drawings = Array.isArray(data.drawings) ? clone(data.drawings) : [];
+    inkUndo.length=0;inkRedo.length=0;
+    selectedId = null;
+    setDrawTool('move');
+    render();
+    updatePillowToggleUI();
+  }
+
+
+  function snapshotComparable(snapshot) {
+    if (!snapshot) return '';
+    return JSON.stringify(snapshot);
+  }
+
+  function currentTacticRecord() {
+    if (!currentTacticId) return null;
+    return getTactics().find(t => t.id === currentTacticId) || null;
+  }
+
+  function isCurrentTacticDirty() {
+    const current = currentTacticRecord();
+    if (!current?.board) return false;
+    return snapshotComparable(current.board) !== snapshotComparable(currentBoardSnapshot());
+  }
+
+  function updateCurrentTacticBar() {
+    if (!boardTacticName || !quickSaveBtn) return;
+    boardMemberSetName.textContent = activeMemberSet().name || 'メンバーセット';
+
+    const current = currentTacticRecord();
+
+    if (!current) {
+      boardTacticName.textContent = '未保存の配置';
+      boardTacticDirty.hidden = true;
+      boardTacticMemo.textContent = '';
+      boardTacticMemo.hidden = true;
+      quickSaveBtn.textContent = '新規保存';
+      return;
+    }
+
+    boardTacticName.textContent = current.name || '名称未設定';
+    boardTacticDirty.hidden = !isCurrentTacticDirty();
+
+    const memoText = current.memo?.trim() || '';
+    boardTacticMemo.textContent = memoText;
+    boardTacticMemo.hidden = !memoText;
+
+    quickSaveBtn.textContent = '上書き';
+  }
+
+  function fillTacticEditorFromCurrent() {
+    const current = currentTacticRecord();
+
+    if (current) {
+      tacticNameInput.value = current.name || '';
+      tacticMemoInput.value = current.memo || '';
+    } else {
+      tacticNameInput.value = '';
+      tacticMemoInput.value = '';
+    }
+  }
+
+  function overwriteCurrentTactic({ updateMetadata = false } = {}) {
+    if (!currentTacticId) {
+      showToast('上書きする戦術を先に開いてください');
+      return false;
+    }
+
+    const tactics = getTactics();
+    const index = tactics.findIndex(t => t.id === currentTacticId);
+
+    if (index < 0) {
+      currentTacticId = null;
+      updateOverwriteUI();
+      updateCurrentTacticBar();
+      showToast('保存元の戦術が見つかりません');
+      return false;
+    }
+
+    const updated = {
+      ...tactics[index],
+      updatedAt: Date.now(),
+      memberSetId: activeMemberSetId,
+      board: currentBoardSnapshot()
+    };
+
+    if (updateMetadata) {
+      const newName = tacticNameInput.value.trim();
+      if (!newName) {
+        showToast('戦術名を入力してください');
+        tacticNameInput.focus();
+        return false;
+      }
+
+      updated.name = newName.slice(0, 30);
+      updated.memo = tacticMemoInput.value.trim().slice(0, 300);
+    }
+
+    tactics[index] = updated;
+    setTactics(tactics);
+    currentTacticId = updated.id;
+    renderTacticList();
+    updateOverwriteUI();
+    updateCurrentTacticBar();
+    showToast(`「${updated.name}」を上書きしました`);
+    return true;
+  }
+
+  function tacticMetaText(tactic) {
+    const d = new Date(tactic.updatedAt || tactic.createdAt || Date.now());
+    const dateText = `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    const drawingCount = Array.isArray(tactic.board?.drawings) ? tactic.board.drawings.length : 0;
+    return `${dateText} ・ 描画 ${drawingCount}本`;
+  }
+
+
+  function updateOverwriteUI() {
+    const tactics = getTactics();
+    const current = tactics.find(t => t.id === currentTacticId);
+
+    if (current) {
+      overwriteTacticBtn.disabled = false;
+      currentTacticLabel.textContent = isCurrentTacticDirty()
+        ? `編集中：${current.name}（未保存の変更あり）`
+        : `編集中：${current.name}`;
+    } else {
+      overwriteTacticBtn.disabled = true;
+      currentTacticLabel.textContent = '保存済み戦術を開くと上書きできます';
+    }
+
+    updateCurrentTacticBar();
+  }
+
+  function renderTacticList() {
+    const setOrder = new Map(memberSets.map((set, index) => [set.id, set.id === activeMemberSetId ? -1 : index]));
+    const tactics = getTactics().sort((a,b) => {
+      const groupDiff = (setOrder.get(a.memberSetId) ?? 9999) - (setOrder.get(b.memberSetId) ?? 9999);
+      return groupDiff || (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
+    tacticList.replaceChildren();
+
+    if (!tactics.length) {
+      const empty = document.createElement('div');
+      empty.className = 'tactic-empty';
+      empty.textContent = '保存した戦術はまだありません。';
+      tacticList.appendChild(empty);
+      return;
+    }
+
+    let currentGroup = null;
+    tactics.forEach(tactic => {
+      const groupId = tactic.memberSetId || 'legacy';
+      if (groupId !== currentGroup) {
+        currentGroup = groupId;
+        const heading = document.createElement('div');
+        heading.className = 'tactic-group-title';
+        heading.textContent = memberSets.find(set => set.id === groupId)?.name || '現在のメンバー';
+        tacticList.appendChild(heading);
+      }
+      const item = document.createElement('div');
+      item.className = 'tactic-item';
+
+      const info = document.createElement('div');
+      const name = document.createElement('div');
+      name.className = 'tactic-name';
+      name.textContent = tactic.name;
+
+      const meta = document.createElement('div');
+      meta.className = 'tactic-meta';
+      meta.textContent = tacticMetaText(tactic);
+
+      info.append(name, meta);
+
+      if (tactic.memo?.trim()) {
+        const memo = document.createElement('div');
+        memo.className = 'tactic-memo-preview';
+        memo.textContent = tactic.memo.trim();
+        info.appendChild(memo);
+      }
+
+      const load = document.createElement('button');
+      load.className = 'mini-button';
+      load.type = 'button';
+      load.textContent = '開く';
+      load.addEventListener('click', () => {
+        try {
+          if (tactic.memberSetId && memberSets.some(set => set.id === tactic.memberSetId)) {
+            selectMemberSet(tactic.memberSetId);
+          }
+          applyBoardSnapshot(tactic.board);
+          currentTacticId = tactic.id;
+          updateOverwriteUI();
+          updateCurrentTacticBar();
+          tacticsModal.hidden = true;
+          showToast(`「${tactic.name}」を開きました`);
+        } catch {
+          showToast('戦術を読み込めませんでした');
+        }
+      });
+
+      const del = document.createElement('button');
+      del.className = 'danger-mini';
+      del.type = 'button';
+      del.textContent = '削除';
+      del.addEventListener('click', () => {
+        if (!confirm(`「${tactic.name}」を削除しますか？`)) return;
+        const next = getTactics().filter(t => t.id !== tactic.id);
+        setTactics(next);
+        if (currentTacticId === tactic.id) currentTacticId = null;
+        renderTacticList();
+        updateOverwriteUI();
+        updateCurrentTacticBar();
+        showToast('戦術を削除しました');
+      });
+
+      item.append(info, load, del);
+      tacticList.appendChild(item);
+    });
+  }
+
+  tacticsBtn.addEventListener('click', () => {
+    renderTacticList();
+    updateOverwriteUI();
+    fillTacticEditorFromCurrent();
+    tacticsModal.hidden = false;
+    setTimeout(() => tacticNameInput.focus(), 30);
+  });
+
+
+  quickSaveBtn.addEventListener('click', () => {
+    if (currentTacticRecord()) {
+      overwriteCurrentTactic({ updateMetadata: false });
+      return;
+    }
+
+    renderTacticList();
+    updateOverwriteUI();
+    tacticNameInput.value = '';
+    tacticMemoInput.value = '';
+    tacticsModal.hidden = false;
+    setTimeout(() => tacticNameInput.focus(), 30);
+  });
+
+  closeTacticsBtn.addEventListener('click', () => {
+    tacticsModal.hidden = true;
+  });
+
+  tacticsModal.addEventListener('pointerdown', e => {
+    if (e.target === tacticsModal) tacticsModal.hidden = true;
+  });
+
+  saveTacticBtn.addEventListener('click', () => {
+    const name = tacticNameInput.value.trim();
+    if (!name) {
+      showToast('戦術名を入力してください');
+      tacticNameInput.focus();
+      return;
+    }
+
+    const tactics = getTactics();
+    const now = Date.now();
+    const tactic = {
+      id: `t-${now}-${Math.random().toString(36).slice(2,7)}`,
+      name: name.slice(0, 30),
+      memo: tacticMemoInput.value.trim().slice(0, 300),
+      createdAt: now,
+      updatedAt: now,
+      memberSetId: activeMemberSetId,
+      board: currentBoardSnapshot()
+    };
+
+    tactics.push(tactic);
+    setTactics(tactics);
+    currentTacticId = tactic.id;
+    tacticNameInput.value = '';
+    tacticMemoInput.value = '';
+    renderTacticList();
+    updateOverwriteUI();
+    updateCurrentTacticBar();
+    showToast(`「${tactic.name}」を保存しました`);
+  });
+
+  overwriteTacticBtn.addEventListener('click', () => {
+    overwriteCurrentTactic({ updateMetadata: true });
+  });
+
+
+
+
+  function currentScreenshotTitle() {
+    return currentTacticRecord()?.name || '未保存の配置';
+  }
+
+  function currentScreenshotMemo() {
+    return currentTacticRecord()?.memo?.trim() || '';
+  }
+
+  function currentScreenshotSetName() {
+    return activeMemberSet().name || 'メンバーセット';
+  }
+
+  function canvasRoundRect(ctx, x, y, w, h, r) {
+    const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth, maxLines = 2) {
+    const chars = Array.from(String(text || ''));
+    const lines = [];
+    let line = '';
+
+    for (const ch of chars) {
+      const next = line + ch;
+      if (line && ctx.measureText(next).width > maxWidth) {
+        lines.push(line);
+        line = ch;
+        if (lines.length >= maxLines) break;
+      } else {
+        line = next;
+      }
+    }
+
+    if (lines.length < maxLines && line) lines.push(line);
+
+    if (lines.length === maxLines) {
+      const used = lines.join('');
+      if (used.length < chars.length) {
+        let last = lines[maxLines - 1];
+        while (last && ctx.measureText(last + '…').width > maxWidth) {
+          last = Array.from(last).slice(0, -1).join('');
+        }
+        lines[maxLines - 1] = last + '…';
+      }
+    }
+
+    return lines;
+  }
+
+  function drawArrowHead(ctx, x1, y1, x2, y2, size) {
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(
+      x2 - size * Math.cos(angle - Math.PI / 6),
+      y2 - size * Math.sin(angle - Math.PI / 6)
+    );
+    ctx.lineTo(
+      x2 - size * Math.cos(angle + Math.PI / 6),
+      y2 - size * Math.sin(angle + Math.PI / 6)
+    );
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function screenshotPieceMetrics(p, canvasWidth) {
+    const stageRect = stage.getBoundingClientRect();
+    const pieceEl = Array.from(stage.querySelectorAll('.piece'))
+      .find(el => el.dataset.id === p.id);
+
+    if (!pieceEl || !stageRect.width) return null;
+
+    const pieceRect = pieceEl.getBoundingClientRect();
+    const scale = canvasWidth / stageRect.width;
+    const labelEl = pieceEl.querySelector('.piece-label');
+    const roleEl = pieceEl.querySelector('.piece-role');
+    const pieceStyle = getComputedStyle(pieceEl);
+
+    return {
+      width: pieceRect.width * scale,
+      height: pieceRect.height * scale,
+      borderWidth: parseFloat(pieceStyle.borderTopWidth || '0') * scale,
+      borderRadius: parseFloat(pieceStyle.borderTopLeftRadius || '0') * scale,
+      mainFontSize: labelEl
+        ? parseFloat(getComputedStyle(labelEl).fontSize || '0') * scale
+        : parseFloat(pieceStyle.fontSize || '0') * scale,
+      roleFontSize: roleEl
+        ? parseFloat(getComputedStyle(roleEl).fontSize || '0') * scale
+        : 0
+    };
+  }
+
+  function createTacticImageCanvas() {
+    const width = 1080;
+    const boardHeight = Math.round(width / 0.82);
+    const title = currentScreenshotTitle();
+    const setName = currentScreenshotSetName();
+    const memo = currentScreenshotMemo();
+    const headerHeight = memo ? 180 : 132;
+    const totalHeight = headerHeight + boardHeight + 24;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = totalHeight;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('canvas-context');
+
+    // Background + header
+    ctx.fillStyle = '#f5f5f2';
+    ctx.fillRect(0, 0, width, totalHeight);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, headerHeight);
+    ctx.strokeStyle = '#dfe4e8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, headerHeight - 1);
+    ctx.lineTo(width, headerHeight - 1);
+    ctx.stroke();
+
+    ctx.fillStyle = '#1769aa';
+    ctx.font = '800 18px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.fillText(setName, 34, 22);
+
+    ctx.fillStyle = '#27313a';
+    ctx.font = '900 30px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.fillText(title, 34, 52);
+
+    if (memo) {
+      ctx.fillStyle = '#65717b';
+      ctx.font = '500 18px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+      const lines = wrapCanvasText(ctx, memo, width - 68, 2);
+      lines.forEach((line, i) => ctx.fillText(line, 34, 98 + i * 28));
+    }
+
+    // Board frame
+    const ox = 0;
+    const oy = headerHeight;
+    const W = width;
+    const H = boardHeight;
+
+    ctx.fillStyle = '#f9fafb';
+    ctx.fillRect(ox, oy, W, H);
+
+    // Court geometry
+    const courtX = ox + W * 0.18;
+    const courtY = oy + H * 0.12;
+    const courtW = W * 0.64;
+    const courtH = H * 0.76;
+    const teamH = courtH * 0.40909;
+    const mineY = courtY + courtH - teamH;
+    const enemyY = courtY;
+
+    const drawTeamCourt = (x, y, w, h) => {
+      ctx.fillStyle = '#f6f1e6';
+      ctx.fillRect(x, y, w, h);
+
+      // Internal grid
+      ctx.strokeStyle = 'rgba(60,70,80,.22)';
+      ctx.lineWidth = 1.5;
+      for (let i = 1; i < 5; i++) {
+        const gy = y + h * (i / 5);
+        ctx.beginPath();
+        ctx.moveTo(x, gy);
+        ctx.lineTo(x + w, gy);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(60,70,80,.19)';
+      for (let i = 1; i < 4; i++) {
+        const gx = x + w * (i / 4);
+        ctx.beginPath();
+        ctx.moveTo(gx, y);
+        ctx.lineTo(gx, y + h);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#59656f';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x, y, w, h);
+    };
+
+    drawTeamCourt(courtX, enemyY, courtW, teamH);
+    drawTeamCourt(courtX, mineY, courtW, teamH);
+
+    // Zones over the courts
+    const zone = (topRatio, heightRatio, fill) => {
+      ctx.fillStyle = fill;
+      ctx.fillRect(
+        courtX,
+        courtY + courtH * topRatio,
+        courtW,
+        courtH * heightRatio
+      );
+    };
+
+    zone(0, .24545, 'rgba(244,117,172,.16)');
+    zone(.32727, .08182, 'rgba(63,191,219,.18)');
+    zone(.59091, .08182, 'rgba(63,191,219,.18)');
+    zone(.75455, .24545, 'rgba(244,117,172,.16)');
+
+    // Redraw outer court borders on top of zones
+    ctx.strokeStyle = '#59656f';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(courtX, enemyY, courtW, teamH);
+    ctx.strokeRect(courtX, mineY, courtW, teamH);
+
+    // Futons
+    const futonW = W * .052;
+    const futonH = H * .088;
+    const futonXs = [.24, .39, .54, .69];
+
+    ctx.fillStyle = '#dfe3e7';
+    ctx.strokeStyle = '#bcc4cb';
+    ctx.lineWidth = 2;
+
+    const drawFuton = (px, py) => {
+      const x = ox + W * px;
+      const y = oy + H * py;
+      canvasRoundRect(ctx, x, y, futonW, futonH, 5);
+      ctx.fill();
+      ctx.stroke();
+    };
+
+    futonXs.forEach(px => drawFuton(px, .015));
+    futonXs.forEach(px => drawFuton(px, .897));
+
+    // Drawings
+    drawings.forEach(d => {
+      const x1 = ox + d.x1 * W;
+      const y1 = oy + d.y1 * H;
+      const x2 = ox + d.x2 * W;
+      const y2 = oy + d.y2 * H;
+
+      if (d.kind === 'text') {
+        ctx.save();
+        ctx.translate(x1,y1);
+        ctx.scale(W / 1000,H / 1000);
+        ctx.font = `600 ${validTextSize(d.fontSize) * 1.4}px -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.fillStyle = '#35434e';
+        ctx.strokeText(cleanBoardText(d.text),0,0); ctx.fillText(cleanBoardText(d.text),0,0);
+        ctx.restore();
+        return;
+      }
+
+      ctx.strokeStyle = d.kind === 'throw' ? '#2F80ED' : '#59656f';
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      if(d.kind === 'pen'){d.points.forEach((p,i)=>i?ctx.lineTo(ox+p.x*W,oy+p.y*H):ctx.moveTo(ox+p.x*W,oy+p.y*H));}
+      else if(d.kind === 'circle'){ctx.ellipse((x1+x2)/2,(y1+y2)/2,Math.abs(x2-x1)/2,Math.abs(y2-y1)/2,0,0,Math.PI*2);}
+      else {ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);}
+      ctx.stroke();
+
+      if (d.kind === 'move' || d.kind === 'throw') {
+        drawArrowHead(ctx, x1, y1, x2, y2, 18);
+      }
+    });
+
+    // Pieces
+    pieces.forEach(p => {
+      if (!showPillows && p.kind === 'pillow') return;
+
+      const cx = ox + p.x * W;
+      const cy = oy + p.y * H;
+
+      if (p.kind === 'pillow') {
+        const pw = 24;
+        const ph = 46;
+        const grad = ctx.createLinearGradient(cx - pw/2, cy, cx + pw/2, cy);
+        grad.addColorStop(0, '#5b9bf3');
+        grad.addColorStop(.58, '#2F80ED');
+        grad.addColorStop(1, '#216fce');
+
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = 'rgba(255,255,255,.95)';
+        ctx.lineWidth = 2;
+        canvasRoundRect(ctx, cx - pw/2, cy - ph/2, pw, ph, 12);
+        ctx.fill();
+        ctx.stroke();
+        return;
+      }
+
+      const profile = playerProfile(p);
+      const assignedName = profile?.name || '';
+      const fill = p.out
+        ? '#7c858d'
+        : p.role === 'support'
+          ? '#6F8F72'
+          : p.team === 'mine'
+            ? '#C96A4A'
+            : '#3F4852';
+
+      const guard = isLiberoInGuardZone(p);
+      const screenMetrics = screenshotPieceMetrics(p, W);
+
+      if (guard) {
+        const gw = screenMetrics?.width || 128;
+        const gh = screenMetrics?.height || 60;
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = 'rgba(255,255,255,.96)';
+        ctx.lineWidth = screenMetrics?.borderWidth || 3;
+        canvasRoundRect(ctx, cx - gw/2, cy - gh/2, gw, gh, screenMetrics?.borderRadius || 14);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        const diameter = screenMetrics?.width || (p.role === 'support' ? 52 : 72);
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = p.role === 'captain'
+          ? '#FFD54F'
+          : 'rgba(255,255,255,.95)';
+        ctx.lineWidth = screenMetrics?.borderWidth || (p.role === 'captain' ? 6 : 3);
+        ctx.beginPath();
+        ctx.arc(cx, cy, diameter / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const mainLabel = assignedName || p.label;
+      const roleLabel = assignedName ? p.label : '';
+
+      const mainSize = p.role === 'support'
+        ? (screenMetrics?.mainFontSize || (Array.from(mainLabel).length > 1 ? 20 : 24))
+        : guard
+          ? (screenMetrics?.mainFontSize || (Array.from(mainLabel).length > 1 ? 27 : 30))
+          : (screenMetrics?.mainFontSize || (Array.from(mainLabel).length > 1 ? 28 : 32));
+
+      ctx.font = `900 ${mainSize}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`;
+
+      if (roleLabel) {
+        ctx.fillText(mainLabel, cx, cy - (p.role === 'support' ? 5 : 7));
+        ctx.globalAlpha = .84;
+        const roleSize = screenMetrics?.roleFontSize || (p.role === 'support' ? 12 : 15);
+        ctx.font = `800 ${roleSize}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`;
+        ctx.fillText(roleLabel, cx, cy + (p.role === 'support' ? 14 : 18));
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.fillText(mainLabel, cx, cy);
+      }
+
+      if (profile?.hand === 'left' || profile?.hand === 'both') {
+        const markerColor = profile.hand === 'left' ? '#58a6ff' : '#a66de0';
+        const halfW = screenMetrics ? screenMetrics.width / 2 : (guard ? 64 : (p.role === 'support' ? 26 : 36));
+        const markerHalfH = screenMetrics ? screenMetrics.height * .22 : (guard ? 12 : (p.role === 'support' ? 8 : 10));
+        const drawHandLine = x => {
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x, cy - markerHalfH);
+          ctx.lineTo(x, cy + markerHalfH);
+          ctx.stroke();
+          ctx.strokeStyle = markerColor;
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        };
+        drawHandLine(profile.hand === 'left' && p.team === 'enemy' ? cx + halfW : cx - halfW);
+        if (profile.hand === 'both') drawHandLine(cx + halfW);
+      }
+    });
+
+    return canvas;
+  }
+
+  function dataUrlToPngFile(dataUrl, filename) {
+    const parts = dataUrl.split(',');
+    const binary = atob(parts[1]);
+    const bytes = new Uint8Array(binary.length);
+
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+
+    return new File([bytes], filename, { type: 'image/png' });
+  }
+
+  function downloadTacticPng(dataUrl, filename) {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('戦術画像を保存しました');
+  }
+
+  screenshotBtn.addEventListener('click', () => {
+    const original = screenshotBtn.textContent;
+    screenshotBtn.disabled = true;
+    screenshotBtn.textContent = '…';
+
+    try {
+      const canvas = createTacticImageCanvas();
+      const dataUrl = canvas.toDataURL('image/png', 1);
+
+      const safeName = currentScreenshotTitle()
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .slice(0, 40) || '戦術ボード';
+
+      const file = dataUrlToPngFile(dataUrl, `${safeName}.png`);
+
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        navigator.share({
+          files: [file],
+          title: currentScreenshotTitle()
+        }).then(() => {
+          showToast('戦術画像を共有しました');
+        }).catch(error => {
+          if (error?.name !== 'AbortError') {
+            console.error('Share failed:', error);
+            downloadTacticPng(dataUrl, file.name);
+          }
+        });
+      } else {
+        downloadTacticPng(dataUrl, file.name);
+      }
+    } catch (error) {
+      console.error('Screenshot export failed:', error);
+      showToast('画像を作成できませんでした');
+    } finally {
+      screenshotBtn.disabled = false;
+      screenshotBtn.textContent = original;
+    }
+  });
+
+
+  function exportCloudData() {
+    let teamPresets = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem('makura-preview-0018-team-presets-v1') || '[]');
+      if (Array.isArray(parsed)) teamPresets = parsed;
+    } catch {}
+    return {
+      schemaVersion: 3,
+      tactics: clone(getTactics()),
+      memberSets: clone(memberSets),
+      activeMemberSetId,
+      members: clone(members),
+      workingTeam: workingTeam ? clone(workingTeam) : null,
+      teamPresets: clone(teamPresets)
+    };
+  }
+
+  function importCloudData(data) {
+    if (!data || typeof data !== 'object') return;
+    workingTeam = null;
+    localStorage.removeItem(WORKING_TEAM_KEY);
+
+    if (Array.isArray(data.tactics)) {
+      localStorage.setItem(TACTICS_KEY, JSON.stringify(data.tactics));
+    }
+
+    if (Array.isArray(data.teamPresets)) {
+      const safePresets = data.teamPresets.filter(item => item && (item.team === 'mine' || item.team === 'enemy')).map(item => ({
+        id: String(item.id || `preset-${Date.now()}-${Math.random().toString(36).slice(2,7)}`),
+        name: String(item.name || '編成').slice(0, 30),
+        team: item.team,
+        ...(item.deletedAt ? {deletedAt: Number(item.deletedAt)} : {}),
+        profiles: item.team === 'mine' ? normalizeMembers(item.profiles) : normalizeEnemies(item.profiles),
+        slots: item.slots && typeof item.slots === 'object' ? item.slots : {}
+      }));
+      localStorage.setItem('makura-preview-0018-team-presets-v1', JSON.stringify(safePresets));
+    }
+
+    if (Array.isArray(data.memberSets) && data.memberSets.length) {
+      memberSets = data.memberSets.map(set => ({
+        id: String(set.id || `set-${Date.now()}`),
+        name: String(set.name || '大会メンバー').slice(0, 30),
+          ...(set.deletedAt ? {deletedAt: Number(set.deletedAt)} : {}),
+        ownSlots: set.ownSlots ? normalizeTeamSlots(set.ownSlots, 'mine') : undefined,
+        members: normalizeMembers(set.members),
+        enemySlots: normalizeEnemySlots(set.enemySlots),
+        enemies: normalizeEnemies(set.enemies)
+      }));
+      const requestedId = typeof data.activeMemberSetId === 'string' ? data.activeMemberSetId : memberSets[0].id;
+      selectMemberSet(memberSets.some(set => set.id === requestedId) ? requestedId : memberSets[0].id);
+      localStorage.setItem(MEMBER_SETS_KEY, JSON.stringify(memberSets));
+    } else if (Array.isArray(data.members)) {
+      const savedMembers = new Map(data.members.map(m => [m.id, m]));
+      members = blankMembers().map(base => {
+        const saved = savedMembers.get(base.id);
+        return {
+          id: base.id,
+          name: saved && typeof saved.name === 'string'
+            ? trimMemberName(saved.name)
+            : '',
+          hand: normalizeHand(saved?.hand)
+        };
+      });
+      activeMemberSet().members = members;
+      localStorage.setItem(MEMBER_SETS_KEY, JSON.stringify(memberSets));
+      localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
+    }
+
+    workingTeam = normalizeWorkingTeam(data.workingTeam);
+    if (workingTeam) { members = workingTeam.members; persistWorkingTeam(); restoreOwnWorkingAssignments(); restoreEnemyAssignments(); }
+    else localStorage.removeItem(WORKING_TEAM_KEY);
+    if (currentTacticId && !getTactics().some(t => t.id === currentTacticId)) {
+      currentTacticId = null;
+    }
+
+    render();
+    updatePillowToggleUI();
+    updateCurrentTacticBar();
+    if (!tacticsModal.hidden) {
+      renderTacticList();
+      updateOverwriteUI();
+    }
+  }
+
+  function normalizeWorkingTeam(value) {
+    if (!value || typeof value !== 'object' || !memberSets.some(set => set.id === value.id)) return null;
+    return { id:value.id, name:String(value.name || '現在のチーム'),
+      members:normalizeMembers(value.members), enemies:normalizeEnemies(value.enemies),
+      ownSlots: normalizeTeamSlots(value.ownSlots, 'mine'), enemySlots:normalizeEnemySlots(value.enemySlots) };
+  }
+  function normalizeTeamSlots(value, side) {
+    const ids = side === 'mine' ? ['mine-cap','mine-lib','mine-a1','mine-a2','mine-a3','mine-s1','mine-s2','mine-s3','bench1','bench2'] : ['enemy-cap','enemy-lib','enemy-a1','enemy-a2','enemy-a3','enemy-s1','enemy-s2','enemy-s3','enemy-bench1','enemy-bench2'];
+    const pattern = side === 'mine' ? /^m([1-9]|10)$/ : /^e([1-9]|10)$/;
+    return Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {}).filter(([id, member]) =>
+      ids.includes(id) && (member === '' || pattern.test(member))));
+  }
+  function ensureWorkingTeam() {
+    if (!workingTeam) {
+      workingTeam = clone(activeMemberSet());
+      workingTeam.ownSlots = Object.fromEntries(ownPositionIds.map(id=>[id,pieces.find(item=>item.id===id)?.memberId || '']));
+      workingTeam.enemySlots = buildCurrentLineupSlots('enemy');
+    }
+  }
+  function restoreOwnWorkingAssignments() {
+    if (!workingTeam) return;
+    ownPositionIds.forEach((id,index)=>{
+      const piece=pieces.find(item=>item.id===id);
+      if(piece) piece.memberId=Object.hasOwn(workingTeam.ownSlots,id)?workingTeam.ownSlots[id]:`m${index+1}`;
+    });
+  }
+  function persistWorkingTeam() {
+    if (workingTeam) localStorage.setItem(WORKING_TEAM_KEY, JSON.stringify(workingTeam));
+  }
+  function applyOwnTeam(profiles, slots, name) {
+    ensureWorkingTeam();
+    workingTeam.members = normalizeMembers(profiles);
+    workingTeam.ownSlots = normalizeTeamSlots(slots, 'mine');
+    if (name) workingTeam.name = String(name);
+    members = workingTeam.members;
+    ownPositionIds.forEach((id,index) => {
+      const piece = pieces.find(item => item.id === id);
+      if (piece) piece.memberId = Object.hasOwn(workingTeam.ownSlots,id) ? workingTeam.ownSlots[id] : `m${index+1}`;
+    });
+    persistWorkingTeam(); render(); updateOverwriteUI(); window.MakuraCloud?.schedulePush?.();
+  }
+  function applyOwnMemberSet(id) {
+    const set = memberSets.find(item => item.id === id);
+    if (!set) return;
+    const slots = Object.fromEntries(lineupSlotIds.map((slot,index)=>[slot,`m${index+1}`]));
+    applyOwnTeam(set.members, set.ownSlots || slots, set.name);
+    activeMemberSetId = id; workingTeam.id = id;
+    localStorage.setItem(ACTIVE_MEMBER_SET_KEY,id);
+    persistWorkingTeam(); render();
+  }
+  function refreshMemberDrafts(side) {
+    if (!side || side === 'mine') { draftMembers = clone(members); Object.assign(draftSlots,buildCurrentLineupSlots('mine')); }
+    if (!side || side === 'enemy') { draftEnemies = clone(activeMemberSet().enemies); Object.assign(draftSlots,buildCurrentLineupSlots('enemy')); }
+    renderLineupModal();
+  }
+  function applyEnemyTeam(profiles, slots) {
+    ensureWorkingTeam();
+    activeMemberSet().enemies = normalizeEnemies(profiles);
+    activeMemberSet().enemySlots = normalizeEnemySlots(slots);
+    restoreEnemyAssignments();
+    persistWorkingTeam();
+    render();
+    updateOverwriteUI();
+    window.MakuraCloud?.schedulePush?.();
+  }
+
+  window.MakuraAnalysisBridge = {
+ persistMemberSetsLocally(){localStorage.setItem(MEMBER_SETS_KEY, JSON.stringify(memberSets));},
+get memberSets(){return memberSets;}, set memberSets(value){memberSets=value;},
+get members(){return members;}, set members(value){members=value;},
+get activeMemberSetId(){return activeMemberSetId;}, set activeMemberSetId(value){activeMemberSetId=value;},
+get draftMembers(){return draftMembers;}, set draftMembers(value){draftMembers=value;},
+get draftEnemies(){return draftEnemies;}, set draftEnemies(value){draftEnemies=value;},
+get draftSlots(){return draftSlots;}, set draftSlots(value){draftSlots=value;},
+get memberEditorTeam(){return memberEditorTeam;}, set memberEditorTeam(value){memberEditorTeam=value;},
+get currentTacticId(){return currentTacticId;}, set currentTacticId(value){currentTacticId=value;},
+applyOwnTeam,applyOwnMemberSet,refreshMemberDrafts,applyEnemyTeam,buildCurrentLineupSlots,currentBoardSnapshot,activeMemberSet,selectMemberSet,applyBoardSnapshot,renderLineupModal,updateCurrentTacticBar,updateOverwriteUI,showToast,ownPositionIds,enemyPositionIds,lineupSlotIds,enemyLineupSlotIds,stage,drawToolbar
+};
+  window.MakuraAppBridge = {
+    exportCloudData,
+    importCloudData,
+    showToast,
+    openCloudModal() { document.getElementById('cloudModal').hidden = false; }
+  };
+
+  cloudBtn.addEventListener('click', () => {
+    if (window.MakuraCloud?.openModal) window.MakuraCloud.openModal();
+    else window.MakuraAppBridge.openCloudModal();
+  });
+
+
+  restoreOwnWorkingAssignments();
+  restoreEnemyAssignments();
+  render();
+  updatePillowToggleUI();
+  setDrawTool('move');
+})();
+</script>
+
+
+<script src="analysis.js?v=0.59.1-preview-0018"></script>
+
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch((error) => {
+        console.warn('Service Worker registration failed:', error);
+      });
+    });
+  }
+</script>
+
+<script>document.getElementById("cloudCloseBtn").onclick=()=>{document.getElementById("cloudModal").hidden=true;};</script>
+</body>
+</html>
