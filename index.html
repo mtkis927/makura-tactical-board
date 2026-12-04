@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ja">
 <head>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -12,7 +14,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="まくら戦術" />
 
-  <title>まくら投げ戦術ボード Ver.0.58.6</title>
+  <title>まくら投げ戦術ボード Ver.0.59.8</title>
   <style>
     :root {
       --bg: #f5f5f2;
@@ -535,6 +537,17 @@
     .draw-toolbar.compact .draw-optional {
       display: none;
     }
+
+    .text-size-controls { display:flex; align-items:center; gap:8px; min-height:44px; }
+    .text-size-controls[hidden], .board-text-editor[hidden] { display:none !important; }
+    #boardTextSize { width:160px; min-height:44px; accent-color:#59656f; touch-action:pan-x; }
+    #boardTextSizeValue { min-width:2ch; font-variant-numeric:tabular-nums; }
+    .board-ink-text { fill:#35434e; stroke:#fff; stroke-width:3px; paint-order:stroke fill;
+      font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+      font-weight:600; user-select:none; }
+    .board-ink-text.selected { fill:#1f64bd; }
+    #boardTextInput { width:100%; box-sizing:border-box; font-size:18px; min-height:48px; margin:12px 0; }
+    .text-editor-actions { display:flex; justify-content:flex-end; gap:10px; }
 
     .member-grid {
       display: grid;
@@ -1537,10 +1550,106 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
 .modal-backdrop input,.modal-backdrop textarea,.modal-backdrop [contenteditable="true"],.modal-backdrop .cloud-uid {
   -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;
 }
+
+/* 0011: drawing tools stay next to the board. */
+.board-panel {grid-template-rows:auto minmax(0,1fr) auto}
+#drawToolbar {justify-content:center;gap:4px;padding-bottom:6px;border-bottom:1px solid #edf0ee}
+#drawToolbar button[hidden] {display:none!important}
+#drawToolbar .draw-tool {min-width:42px;min-height:40px;padding:7px 9px}
+#drawToolbar .draw-tool.active {background:#285443;color:white;border-color:#285443;box-shadow:0 0 0 1px #285443}
+.board-actions {display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.board-mode-indicator {position:absolute;left:8px;bottom:7px;max-width:calc(100% - 16px);font-size:10px;line-height:1.4;padding:4px 7px;border-radius:6px;background:#fffffff0;color:#285443;pointer-events:none;z-index:15}
+.stage.auto-draw .draw-layer {pointer-events:auto}
+.stage.drawing-mode {border-color:#739a88}
+#boardTextControls {flex-basis:100%;justify-content:center;font-size:12px}
+@media(max-width:520px){#drawToolbar .draw-tool{font-size:11px;padding:5px 7px;min-height:38px}#drawToolbar{gap:3px}.board-mode-indicator{font-size:9px}}
+
+
+/* 0013: tablet hand-side rail; phone portrait bottom strip. */
+.board-panel {grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.board-tools {grid-column:1;grid-row:1;display:flex;gap:6px;align-items:center;justify-content:center;min-height:0}
+.board-panel .stage-wrap {grid-column:2;grid-row:1}
+.board-panel .bottom {grid-column:1/-1;grid-row:2}
+#drawToolbar {flex-direction:column;flex-wrap:nowrap;border:0;padding:0;width:70px;gap:4px}
+#drawToolbar .draw-tool {width:70px;min-height:40px;white-space:nowrap;font-size:11px;padding:5px}
+#boardTextControls {flex-basis:auto;flex-direction:column;justify-content:center;width:76px;gap:5px;padding:4px}
+#boardTextSize {writing-mode:vertical-lr;direction:rtl;touch-action:pan-y;width:44px;height:150px;min-height:150px}
+#boardTextControls label {font-size:10px;white-space:nowrap}
+#boardTextControls #editBoardText {font-size:11px;padding:6px;min-height:40px;white-space:nowrap}
+.tool-position-label {display:flex;align-items:center;gap:6px;font-size:11px}
+#toolSide {min-height:36px;width:64px}
+.board-panel[data-tool-side=right] {grid-template-columns:minmax(0,1fr) auto}
+.board-panel[data-tool-side=right] .board-tools {grid-column:2;flex-direction:row-reverse}
+.board-panel[data-tool-side=right] .stage-wrap {grid-column:1}
+.board-mode-indicator {bottom:7px;left:auto;right:8px;font-size:9px}
+.board-panel[data-tool-side=right] .board-mode-indicator {left:8px;right:auto}
+@media(max-width:600px) and (orientation:portrait){
+ .board-panel,.board-panel[data-tool-side=right] {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
+ .board-panel .stage-wrap,.board-panel[data-tool-side=right] .stage-wrap {grid-column:1;grid-row:1}
+ .board-tools,.board-panel[data-tool-side=right] .board-tools {grid-column:1;grid-row:2;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:0}
+ .board-panel .bottom {grid-column:1;grid-row:3;padding-top:4px}
+ #drawToolbar {width:100%;flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:4px 0;scrollbar-width:thin;touch-action:pan-x}
+ #drawToolbar .draw-tool {flex:0 0 auto;min-width:42px;width:auto;min-height:42px;padding:6px 8px;font-size:11px}
+ #boardTextControls {width:100%;flex-direction:row;min-height:44px}
+ #boardTextSize {writing-mode:horizontal-tb;direction:ltr;touch-action:pan-x;width:130px;height:44px;min-height:44px}
+ .tool-position-label {display:none}
+ .board-mode-indicator {font-size:9px;bottom:5px}
+}
+@media(min-width:601px) and (max-height:650px){#drawToolbar{gap:2px}#drawToolbar .draw-tool{min-height:30px;padding:3px;font-size:10px}#boardTextSize{height:100px;min-height:100px}}
+
+
+/* 0023: compact controls, viewport-safe preview badge, and editable ink. */
+.board-mode-indicator{position:absolute;left:-10000px!important;right:auto!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.app{height:var(--app-height,100dvh);padding-top:max(16px,env(safe-area-inset-top));min-height:0}
+#drawToolbar{width:44px;position:relative;gap:3px}
+#drawToolbar .draw-tool{width:44px;min-height:38px;font-size:16px;padding:4px}
+#drawMoreMenu{position:absolute;z-index:40;left:48px;bottom:0;background:#fff;padding:6px;box-shadow:0 4px 20px #0003;border:1px solid #ddd;border-radius:8px;display:flex;gap:4px}
+#drawMoreMenu[hidden]{display:none}
+[data-tool-side=right] #drawMoreMenu{left:auto;right:48px}
+#inkColors{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}#inkColors button{padding:5px;min-width:28px;min-height:32px;border:1px solid #bbc3c8;border-radius:7px;background:#fff;font-size:12px}
+#inkColors button[aria-pressed=true]{outline:2px solid #547968;outline-offset:-2px}
+[data-ink-color=red]{color:#cf3030}[data-ink-color=blue]{color:#2466cf}
+#boardTextControls{position:absolute;z-index:35;left:50px;top:50%;transform:translateY(-50%);width:64px;background:#fffffff5;border:1px solid #dce1df;border-radius:10px;box-shadow:0 3px 14px #0002}.board-tools{position:relative}[data-tool-side=right] #boardTextControls{left:auto;right:50px}#boardTextControls [hidden]{display:none!important}
+.selected-ink{filter:drop-shadow(0 0 3px #7db585)}
+@media(max-width:600px) and (orientation:portrait){#drawToolbar{width:100%;overflow:visible;justify-content:center;gap:1px}#drawToolbar .draw-tool{min-width:32px;width:32px;min-height:38px;font-size:15px;padding:3px}#drawMoreMenu,[data-tool-side=right] #drawMoreMenu{left:auto;right:0;bottom:42px}#boardTextControls,[data-tool-side=right] #boardTextControls{left:0;right:0;top:auto;bottom:42px;transform:none;width:100%;gap:4px}#boardTextSize{width:105px}#inkColors{flex-wrap:nowrap}}
+
+/* 0024: one arrow and mutually exclusive popovers. */
+#drawMoreMenu{display:grid;grid-template-columns:44px 44px;width:max-content;max-height:calc(var(--app-height,100dvh) - 32px);overflow:auto}
+#drawMoreMenu[hidden]{display:none}
+#drawMoreMenu .tool-position-label{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11px}
+#drawMoreMenu #toolSide{width:56px;min-height:36px}
+#boardTextControls{width:76px;max-height:calc(var(--app-height,100dvh) - 32px);overflow:auto}
+#inkColors{flex-wrap:nowrap}#inkColors button{min-width:21px;padding:3px;flex:none}
+@media(max-width:600px) and (orientation:portrait){#drawMoreMenu{grid-template-columns:44px 44px}#drawMoreMenu .draw-tool{width:44px}#boardTextControls{width:100%;overflow:visible}}
+/* 0027: vertical, compact secondary menu; legacy move-arrow remains data-only. */
+#drawMoreMenu{grid-template-columns:minmax(0,1fr);width:142px;padding:7px;gap:3px}
+#drawMoreMenu .draw-tool{width:100%;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:7px 10px;font-size:13px;min-height:38px;background:transparent;border:0}
+#drawMoreMenu .draw-tool span:first-child{font-size:20px;width:20px;text-align:center}
+#drawMoreMenu .draw-tool:hover{background:#f1f5f3}
+#drawMoreMenu #clearDrawingsBtn{color:#98594f;border-top:1px solid #eee;border-radius:0;margin-top:3px}
+#drawMoreMenu .tool-position-label{display:flex;align-items:center;padding:3px 7px;border-top:1px solid #eee;font-size:12px;gap:8px}
+#drawMoreMenu #toolSide{width:56px}
+@media(max-width:600px) and (orientation:portrait){#drawMoreMenu{grid-template-columns:minmax(0,1fr);width:142px}#drawMoreMenu .draw-tool{width:100%}}
+/* 0034: preserve the compact left summary; tablet actions remain a single row. */
+@media (min-width: 640px) {
+ .current-tactic-actions { flex-wrap: nowrap; min-width: 0; }
+ .current-tactic-actions .enemy-team-switcher { flex: 0 0 auto; min-width: 0; }
+ .current-tactic-actions .enemy-team-switcher select {
+   flex: 0 0 auto; width: var(--team-choice-width, 132px); max-width: 160px;
+   text-overflow: ellipsis; white-space: nowrap; padding: 5px 8px;
+ }
+ .current-tactic-actions > button { flex: 0 0 auto; white-space: nowrap; }
+}
+#directToolOptions { display:flex; flex-direction:column; align-items:stretch; gap:3px; border-top:1px solid #dce1df; padding-top:5px; margin-top:2px; }
+#directToolOptions #clearDrawingsBtn {color:#98594f;font-size:11px;min-width:0;padding:4px 2px;}
+#directToolOptions #toolSide {width:44px;min-height:32px;font-size:11px;padding:3px 1px;}
+@media(max-width:600px) and (orientation:portrait){#drawToolbar{flex-wrap:wrap;}#boardTextControls,[data-tool-side=right] #boardTextControls{bottom:calc(100% + 4px);}#directToolOptions{flex-direction:row;justify-content:center;flex-basis:100%;border-top:0;padding-top:0;margin-top:0;}#directToolOptions #clearDrawingsBtn{width:44px;}#directToolOptions #toolSide{width:48px;}}
 </style>
 
 <script>
   (() => {
+    const syncViewport=()=>document.documentElement.style.setProperty('--app-height',`${window.visualViewport?.height||window.innerHeight}px`);
+    syncViewport();window.addEventListener('resize',syncViewport);window.visualViewport?.addEventListener('resize',syncViewport);
     const isIPadLike =
       /iPad/i.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
@@ -1558,7 +1667,7 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
 <div class="app">
   <header class="topbar">
     <div class="title-wrap">
-      <div class="title">まくら投げ戦術ボード <span style="font-size:11px;color:#7b858f;">Ver.0.58.6</span></div>
+      <div class="title">まくら投げ戦術ボード <span style="font-size:11px;color:#7b858f;">Ver.0.59.8</span></div>
       <select id="analysisView" class="title-view-select" aria-label="表示モード"><option value="board" selected>戦術ボード</option><option value="split">戦術＋動画</option><option value="video">動画</option></select>
     </div>
 
@@ -1569,7 +1678,7 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
       </div>
       <button class="toolbar-button" id="pillowToggleBtn">枕なし</button>
       <button class="toolbar-button" id="tacticsBtn">戦術</button>
-      <button class="toolbar-button" id="cloudBtn" type="button">☁ 未接続</button>
+      <button class="toolbar-button" id="cloudBtn" type="button">クラウド同期</button>
       <button class="toolbar-button" id="resetBtn">リセット</button>
     </div>
   </header>
@@ -1612,6 +1721,22 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
 <p id="videoStatus" role="status" hidden></p>
 </section>
 <div class="board-panel">
+<div class="board-tools">    <div class="draw-toolbar" id="drawToolbar" aria-label="操作ツール">
+      <button class="draw-tool active" id="toolMove" title="駒を動かす" aria-label="駒を動かす" type="button">駒</button>
+      <button id="toggleDrawToolsBtn" hidden aria-hidden="true" tabindex="-1">描画</button>
+      <button class="draw-tool" id="toolArrowThrow" title="投球矢印" aria-label="投球矢印">→</button>
+      <button class="draw-tool" id="toolPen" title="自由線" aria-label="自由線">〰︎</button>
+      <button class="draw-tool" id="toolText" title="文字" aria-label="文字">文</button>
+      <button class="draw-tool" id="toolErase" title="描画・文字を消す" aria-label="描画・文字を消す">消</button>
+      <button class="draw-tool" id="drawUndo" title="描画を戻す" aria-label="描画を戻す">↶</button>
+      <button class="draw-tool" id="drawRedo" title="描画をやり直す" aria-label="描画をやり直す">↷</button>
+      <div id="directToolOptions">
+       <button class="draw-tool" id="clearDrawingsBtn" title="描画・文字を全消し" aria-label="描画・文字を全消し">全消</button>
+       <select id="toolSide" aria-label="ツールの位置"><option value="left">左</option><option value="right">右</option></select>
+      </div>
+    </div>
+
+<span class="text-size-controls draw-optional" id="boardTextControls" hidden><label id="textSizeLabel" for="boardTextSize">サイズ</label><input id="boardTextSize" type="range" min="12" max="48" step="1" value="24" aria-label="盤面の文字サイズ"><output id="boardTextSizeValue" for="boardTextSize">24</output><button class="draw-tool" id="editBoardText" title="文字を書き直す" type="button" disabled>編集</button><div id="inkColors" role="group" aria-label="文字・自由線の色"><button data-ink-color="black" aria-label="黒" title="黒">黒</button><button data-ink-color="red" aria-label="赤" title="赤">赤</button><button data-ink-color="blue" aria-label="青" title="青">青</button></div></span></div>
 <main class="stage-wrap">
     <div class="stage" id="stage">
       <div class="court-wrap">
@@ -1653,21 +1778,14 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
         <g id="previewDrawing"></g>
       </svg>
 
+      <div id="boardModeIndicator" role="status" class="board-mode-indicator"></div>
       <div class="hint">縦向きでの使用を想定しています</div>
     </div>
   </main>
   <footer class="bottom">
-    <div class="draw-toolbar compact" id="drawToolbar" aria-label="操作ツール">
-      <button class="draw-tool active" id="toolMove" type="button">駒移動</button>
-      <button class="draw-tool" id="membersBtn" type="button">チーム登録・編集</button>
+    <div class="board-actions">      <button class="draw-tool" id="membersBtn" type="button">チーム登録・編集</button>
       <button class="draw-tool" id="swapTeamSidesBtn" type="button">自・相手 入替</button>
-      <button class="draw-tool" id="toggleDrawToolsBtn" type="button">描画</button>
-      <button class="draw-tool draw-optional" id="toolArrowMove" type="button">→ 移動</button>
-      <button class="draw-tool draw-optional" id="toolArrowThrow" type="button">→ 投球</button>
-      <button class="draw-tool draw-optional" id="toolPen" type="button">自由線</button><button class="draw-tool draw-optional" id="toolCircle" type="button">円</button><button class="draw-tool draw-optional" id="drawUndo" type="button" title="描画を元に戻す">↶ 戻す</button><button class="draw-tool draw-optional" id="drawRedo" type="button" title="描画をやり直す">↷ やり直す</button><button class="draw-tool draw-optional" id="toolLine" type="button">／ 線</button>
-      <button class="draw-tool draw-optional" id="toolErase" type="button">消す</button>
-      <button class="draw-tool draw-optional" id="clearDrawingsBtn" type="button">描画全消し</button>
-    </div>
+</div>
     <div class="status" id="status">駒をドラッグして配置してください。</div>
     <div class="actions">
       <button id="hitBtn" class="action-button hit" hidden>💥 ヒット</button>
@@ -1678,6 +1796,15 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
 </div>
 
 
+
+<div class="modal-backdrop board-text-editor" id="boardTextEditor" hidden>
+  <form class="modal-card" id="boardTextForm" role="dialog" aria-modal="true" aria-labelledby="boardTextTitle">
+    <div class="modal-title" id="boardTextTitle">盤面に文字を置く</div>
+    <label for="boardTextInput">短いメモ（20文字まで）</label>
+    <input id="boardTextInput" type="text" maxlength="80" autocomplete="off" enterkeyhint="done">
+    <div class="text-editor-actions"><button type="button" class="toolbar-button" id="cancelBoardText">キャンセル</button><button type="submit" class="toolbar-button">確定</button></div>
+  </form>
+</div>
 
 <div class="modal-backdrop" id="membersModal" hidden>
   <div class="modal-card members-modal-card" role="dialog" aria-modal="true" aria-labelledby="membersModalTitle">
@@ -1783,6 +1910,11 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
   const savedDrawingsEl = document.getElementById('savedDrawings');
   const previewDrawingEl = document.getElementById('previewDrawing');
   const drawToolbar = document.getElementById('drawToolbar');
+  const toolSide = document.getElementById('toolSide');
+  const boardPanel = document.querySelector('.board-panel');
+  try { toolSide.value = localStorage.getItem('makura-tool-side-v1') === 'right' ? 'right' : 'left'; } catch {}
+  boardPanel.dataset.toolSide = toolSide.value;
+  toolSide.addEventListener('change',()=>{boardPanel.dataset.toolSide=toolSide.value;try{localStorage.setItem('makura-tool-side-v1',toolSide.value);}catch{} window.dispatchEvent(new Event('resize'));});
   const membersBtn = document.getElementById('membersBtn');
   const swapTeamSidesBtn = document.getElementById('swapTeamSidesBtn');
   const toggleDrawToolsBtn = document.getElementById('toggleDrawToolsBtn');
@@ -1829,7 +1961,19 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
   let mode = 'normal';
   let showPillows = false;
   let drawTool = 'move';
+  let lastDrawTool = 'arrowThrow', strokeTool = null;
+  let nextInkColor='black', selectedInkId=null, textGesture=null, shapeGesture=null, inkPanelSuppressed=false;
+  const inkColors={black:'#263238',red:'#cf3030',blue:'#2466cf'};
+  const validInkColor=c=>Object.hasOwn(inkColors,c)?c:'black';
   let drawings = [];
+  let selectedTextId = null, nextTextSize = 24, textResizeStarted = false;
+  let textEditorTarget = null, textComposing = false;
+  const boardTextSize = document.getElementById('boardTextSize');
+  const boardTextControls = document.getElementById('boardTextControls');
+  const boardTextEditor = document.getElementById('boardTextEditor');
+  const boardTextInput = document.getElementById('boardTextInput');
+  const boardTextForm = document.getElementById('boardTextForm');
+  const editBoardText = document.getElementById('editBoardText');
   let teamsSwapped = false;
   let drawingStart = null;
   let inkPoints = [], inkPointer = null;
@@ -2431,6 +2575,18 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
 
   function drawingSvgElement(d, isPreview = false) {
     const ns = 'http://www.w3.org/2000/svg';
+    if (d.kind === 'text') {
+      const text = document.createElementNS(ns, 'text');
+      text.setAttribute('x', String(d.x1 * 1000));
+      text.setAttribute('y', String(d.y1 * 1000));
+      text.setAttribute('font-size', String(validTextSize(d.fontSize) * 1.4));
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('dominant-baseline', 'middle');
+      text.setAttribute('class', 'board-ink-text' + (d.id === selectedTextId && drawTool === 'text' ? ' selected' : ''));
+      text.style.fill=inkColors[validInkColor(d.color)];
+      text.textContent = cleanBoardText(d.text);
+      return text;
+    }
     const line = document.createElementNS(ns, d.kind === 'pen' ? 'polyline' : d.kind === 'circle' ? 'ellipse' : 'line');
     line.setAttribute('fill','none');
     if(d.kind === 'pen') line.setAttribute('points',d.points.map(p=>`${p.x*1000},${p.y*1000}`).join(' '));
@@ -2441,6 +2597,8 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
     line.setAttribute('x2', String(d.x2 * 1000));
     line.setAttribute('y2', String(d.y2 * 1000));
     line.setAttribute('class', `draw-path ${d.kind === 'throw' ? 'throw' : 'move'}`);
+    if(d.kind==='pen' && d.color) line.style.stroke=inkColors[validInkColor(d.color)];
+    if(d.id===selectedInkId) line.classList.add('selected-ink');
 
     if (d.kind === 'move') {
       line.setAttribute('marker-end', 'url(#arrowMove)');
@@ -2458,37 +2616,152 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
 
   function renderDrawings() {
     savedDrawingsEl.replaceChildren();
+    if (!drawings.some(d => d.kind === 'text' && d.id === selectedTextId)) selectedTextId = null;
+    if (!drawings.some(d => d.kind !== 'text' && d.id === selectedInkId)) selectedInkId=null;
 
     drawings.forEach(d => {
       const el = drawingSvgElement(d);
       el.dataset.drawingId = d.id;
 
-      if (drawTool === 'erase') {
-        el.classList.add('erase-target');
-        el.style.pointerEvents = 'stroke';
+      if (d.kind === 'text') {
+        el.style.pointerEvents = 'all';
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', '文字を選択：' + cleanBoardText(d.text));
         el.addEventListener('pointerdown', e => {
-          e.stopPropagation();
-          e.preventDefault();
-          rememberInk();
-          drawings = drawings.filter(item => item.id !== d.id);
-          renderDrawings();
-          updateCurrentTacticBar();
-          updateOverwriteUI();
-          showToast('描画を削除しました');
+          e.stopPropagation(); e.preventDefault();
+          inkPanelSuppressed=false;selectedTextId=d.id;selectedInkId=null;nextTextSize=validTextSize(d.fontSize);nextInkColor=validInkColor(d.color);
+          textResizeStarted=false;
+          textGesture={id:d.id,pointerId:e.pointerId,start:stagePointFromEvent(e),x:d.x1,y:d.y1,cx:e.clientX,cy:e.clientY,moved:false,tool:drawTool};
+          try{drawLayer.setPointerCapture(e.pointerId)}catch{} updateTextControls();
+        });
+        el.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault(); selectedTextId = d.id; nextTextSize = validTextSize(d.fontSize);
+            renderDrawings(); openBoardTextEditor({id:d.id});
+          }
         });
       }
-
       savedDrawingsEl.appendChild(el);
+      if(d.kind!=='text'){
+        const hit=el.cloneNode(true);hit.removeAttribute('marker-end');hit.removeAttribute('data-drawing-id');hit.setAttribute('data-ink-hit',d.id);hit.setAttribute('class','ink-hit');hit.style.cssText='fill:none;stroke:transparent;stroke-width:22px;vector-effect:non-scaling-stroke;pointer-events:stroke;touch-action:none';
+        hit.addEventListener('pointerdown',e=>startShapeGesture(e,d));savedDrawingsEl.appendChild(hit);
+        if(d.id===selectedInkId&&['throw','move','line'].includes(d.kind))for(const end of [1,2]){
+          const rect=stage.getBoundingClientRect(),handle=document.createElementNS('http://www.w3.org/2000/svg','ellipse');handle.setAttribute('cx',d['x'+end]*1000);handle.setAttribute('cy',d['y'+end]*1000);handle.setAttribute('rx',7*1000/rect.width);handle.setAttribute('ry',7*1000/rect.height);handle.setAttribute('class','ink-handle');handle.dataset.inkEnd=end;handle.dataset.inkId=d.id;handle.style.cssText='fill:white;stroke:#33725c;stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:all;touch-action:none';
+          handle.addEventListener('pointerdown',e=>startShapeGesture(e,d,end));savedDrawingsEl.appendChild(handle);
+        }
+      }
     });
+    updateTextControls();
   }
 
+  function startShapeGesture(e,d,end=null){
+    if(e.isPrimary===false||shapeGesture||textGesture)return;e.stopPropagation();e.preventDefault();
+    selectedInkId=d.id;selectedTextId=null;inkPanelSuppressed=d.kind!=='pen';nextInkColor=validInkColor(d.color);
+    shapeGesture={id:d.id,end,pointerId:e.pointerId,base:clone(d),start:stagePointFromEvent(e),cx:e.clientX,cy:e.clientY,moved:false,tool:drawTool};
+    try{drawLayer.setPointerCapture(e.pointerId)}catch{}renderDrawings();
+  }
+  function moveShapeGesture(e){
+    const g=shapeGesture,d=drawings.find(d=>d.id===g.id);if(!d)return;
+    if(!g.moved&&Math.hypot(e.clientX-g.cx,e.clientY-g.cy)>=5){rememberInk();g.moved=true;}
+    if(!g.moved)return;const p=stagePointFromEvent(e),b=g.base;
+    if(g.end){d['x'+g.end]=p.x;d['y'+g.end]=p.y;}
+    else{const pts=b.kind==='pen'?b.points:[{x:b.x1,y:b.y1},{x:b.x2,y:b.y2}];const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);const dx=Math.max(-Math.min(...xs),Math.min(1-Math.max(...xs),p.x-g.start.x)),dy=Math.max(-Math.min(...ys),Math.min(1-Math.max(...ys),p.y-g.start.y));d.x1=b.x1+dx;d.y1=b.y1+dy;d.x2=b.x2+dx;d.y2=b.y2+dy;if(b.kind==='pen')d.points=b.points.map(p=>({x:p.x+dx,y:p.y+dy}));}
+    renderDrawings();
+  }
+  function validTextSize(value) { return Math.max(12, Math.min(48, Number(value) || 24)); }
+  function cleanBoardText(value) { return Array.from(String(value ?? '').replace(/[\r\n\t]+/g, ' ').trim()).slice(0,20).join(''); }
+  function updateTextControls() {
+    boardTextControls.hidden = inkPanelSuppressed || (!['text','pen'].includes(drawTool) && !selectedTextId && !selectedInkId);
+    const penSelected=drawings.some(d=>d.id===selectedInkId&&d.kind==='pen') || (drawTool==='pen'&&!selectedTextId&&!selectedInkId);
+    if(selectedInkId&&!penSelected)boardTextControls.hidden=true;
+    for(const id of ['textSizeLabel','boardTextSize','boardTextSizeValue','editBoardText']) document.getElementById(id).hidden=penSelected;
+    document.querySelectorAll('[data-ink-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.inkColor===nextInkColor)));
+    const selected = drawings.find(d => d.kind === 'text' && d.id === selectedTextId);
+    const size = selected ? validTextSize(selected.fontSize) : nextTextSize;
+    boardTextSize.value = String(size);
+    document.getElementById('boardTextSizeValue').value = String(size);
+    editBoardText.disabled = !selected;
+  }
+  function openBoardTextEditor(target) {
+    textEditorTarget = target; textComposing = false;
+    const current = target.id && drawings.find(d => d.kind === 'text' && d.id === target.id);
+    boardTextInput.value = current ? current.text : '';
+    document.getElementById('boardTextTitle').textContent = current ? '文字を書き直す' : '盤面に文字を置く';
+    boardTextEditor.hidden = false; boardTextInput.focus();
+  }
+  function closeBoardTextEditor() {
+    boardTextEditor.hidden = true; textEditorTarget = null; textComposing = false;
+    document.getElementById('toolText').focus();
+  }
+  boardTextInput.addEventListener('compositionstart', () => { textComposing = true; });
+  boardTextInput.addEventListener('compositionend', () => { textComposing = false; });
+  boardTextInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.isComposing || textComposing || e.keyCode === 229)) e.preventDefault();
+  });
+  boardTextEditor.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !e.isComposing && !textComposing) { e.preventDefault(); closeBoardTextEditor(); }
+    if (e.key === 'Tab') {
+      const fields = [...boardTextForm.querySelectorAll('input,button')];
+      if (e.shiftKey && document.activeElement === fields[0]) { e.preventDefault(); fields.at(-1).focus(); }
+      else if (!e.shiftKey && document.activeElement === fields.at(-1)) { e.preventDefault(); fields[0].focus(); }
+    }
+  });
+  document.getElementById('cancelBoardText').onclick = closeBoardTextEditor;
+  editBoardText.onclick = () => { if (selectedTextId) openBoardTextEditor({id:selectedTextId}); };
+  boardTextForm.addEventListener('submit', e => {
+    e.preventDefault();
+    if (textComposing || !textEditorTarget) return;
+    const text = cleanBoardText(boardTextInput.value);
+    if (!text) { boardTextInput.focus(); return; }
+    const current = textEditorTarget.id && drawings.find(d => d.kind === 'text' && d.id === textEditorTarget.id);
+    if (current) {
+      if (current.text !== text) { rememberInk(); current.text = text; }
+    } else {
+      rememberInk();
+      const id = `text-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+      drawings.push({id,kind:'text',x1:textEditorTarget.x,y1:textEditorTarget.y,x2:textEditorTarget.x,y2:textEditorTarget.y,text,fontSize:nextTextSize,color:nextInkColor});
+      selectedTextId = id;
+    }
+    closeBoardTextEditor(); renderDrawings(); updateCurrentTacticBar(); updateOverwriteUI();
+  });
+  boardTextSize.addEventListener('input', () => {
+    const size = validTextSize(boardTextSize.value);
+    nextTextSize = size;
+    const selected = drawings.find(d => d.kind === 'text' && d.id === selectedTextId);
+    if (selected && validTextSize(selected.fontSize) !== size) {
+      if (!textResizeStarted) { rememberInk(); textResizeStarted = true; }
+      selected.fontSize = size;
+    }
+    renderDrawings(); updateCurrentTacticBar(); updateOverwriteUI();
+  });
+  boardTextSize.addEventListener('change', () => { textResizeStarted = false; });
+  boardTextSize.addEventListener('pointercancel', () => { textResizeStarted = false; });
+
+  document.querySelectorAll('[data-ink-color]').forEach(button=>button.onclick=()=>{
+    nextInkColor=validInkColor(button.dataset.inkColor);
+    const d=drawings.find(d=>d.id===(selectedTextId||selectedInkId));
+    if(d && d.color!==nextInkColor){rememberInk();d.color=nextInkColor;}
+    renderDrawings();updateCurrentTacticBar();updateOverwriteUI();
+  });
+  const closeMore=()=>{}; // More removed; existing tools retain their panel lifecycle.
+  stage.addEventListener('pointerdown',()=>{inkPanelSuppressed=true;updateTextControls();},{capture:true});
+  // A touch hold shows the same accessible name as a mouse hover, without drawing.
+  document.querySelectorAll('#drawToolbar button[title]').forEach(button=>{
+    let timer;button.addEventListener('pointerdown',()=>{timer=setTimeout(()=>showToast(button.title),550)});
+    for(const ev of ['pointerup','pointercancel','pointerleave'])button.addEventListener(ev,()=>clearTimeout(timer));
+  });
   function setDrawTool(tool) {
+    closeMore();inkPanelSuppressed=false;
+    selectedTextId = null; selectedInkId=null; shapeGesture=null; textResizeStarted = false;
     drawTool = tool;
+    if (!['move','erase'].includes(tool)) lastDrawTool = tool;
+    strokeTool = null;
     drawingStart = null;
     inkPointer=null;
     previewDrawingEl.replaceChildren();
 
-    [toolMove, toolArrowMove, toolArrowThrow, toolLine, toolErase, document.getElementById('toolPen'), document.getElementById('toolCircle')].forEach(btn => btn.classList.remove('active'));
+    [toolMove, toolArrowMove, toolArrowThrow, toolLine, toolErase, document.getElementById('toolPen'), document.getElementById('toolCircle'), document.getElementById('toolText')].filter(Boolean).forEach(btn => btn.classList.remove('active'));
 
     const activeMap = {
       move: toolMove,
@@ -2497,25 +2770,34 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
       line: toolLine,
       pen: document.getElementById('toolPen'),
       circle: document.getElementById('toolCircle'),
+      text: document.getElementById('toolText'),
       erase: toolErase
     };
 
     activeMap[tool]?.classList.add('active');
     stage.classList.toggle('drawing-mode', tool !== 'move');
+    stage.classList.toggle('auto-draw', tool === 'move');
+    const labels={arrowMove:'移動矢印',arrowThrow:'投球矢印',pen:'自由線',circle:'円',text:'文字',line:'線',erase:'消す'};
+    document.getElementById('boardModeIndicator').textContent = tool === 'move' ? '駒：移動 ／ 空白：'+labels[lastDrawTool] : '描画：'+labels[tool];
+    Object.entries(activeMap).forEach(([name,button])=>button?.setAttribute('aria-pressed',String(name===tool)));
 
     if (tool === 'move') statusEl.textContent = '駒をドラッグして配置してください。';
     if (tool === 'arrowMove') statusEl.textContent = '始点から終点へドラッグすると「移動矢印」を描けます。';
     if (tool === 'arrowThrow') statusEl.textContent = '始点から終点へドラッグすると「投球矢印」を描けます。';
     if(tool === 'pen') statusEl.textContent='指・ペンで自由に描いてください。';
     if(tool === 'circle') statusEl.textContent='ドラッグして円を描いてください。';
+    if(tool === 'text') statusEl.textContent='盤面をタップして文字を入力。置いた文字を選ぶとサイズ変更・書き直しができます。';
     if (tool === 'line') statusEl.textContent = '始点から終点へドラッグすると線を描けます。';
-    if (tool === 'erase') statusEl.textContent = '消したい矢印・線をタップしてください。';
+    if (tool === 'erase') statusEl.textContent = '消したい描画・文字をタップしてください。';
 
     renderDrawings();
   }
 
   function startDrawing(e) {
-    if (drawTool === 'move' || drawTool === 'erase') return;
+    if(textGesture||shapeGesture)return;
+    selectedTextId=null;selectedInkId=null;
+    if (drawTool === 'erase') return;
+    strokeTool = drawTool === 'move' ? lastDrawTool : drawTool;
     e.preventDefault();
     if(inkPointer !== null || e.isPrimary === false) return;
     inkPointer=e.pointerId;
@@ -2525,26 +2807,41 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
   }
 
   function moveDrawing(e) {
-    if (!drawingStart || drawTool === 'move' || drawTool === 'erase') return;
+    if(shapeGesture&&e.pointerId===shapeGesture.pointerId){e.preventDefault();moveShapeGesture(e);return;}
+    if(textGesture && e.pointerId===textGesture.pointerId){
+      e.preventDefault();const g=textGesture,d=drawings.find(d=>d.id===g.id);if(!d)return;
+      if(!g.moved && Math.hypot(e.clientX-g.cx,e.clientY-g.cy)>=5){rememberInk();g.moved=true;}
+      if(g.moved){const point=stagePointFromEvent(e);d.x1=d.x2=Math.max(.01,Math.min(.99,g.x+point.x-g.start.x));d.y1=d.y2=Math.max(.01,Math.min(.99,g.y+point.y-g.start.y));renderDrawings();}
+      return;
+    }
+    if (strokeTool === 'text') return;
+    if (!drawingStart || !strokeTool) return;
     e.preventDefault();
 
     if(e.pointerId !== inkPointer) return;
     const end = stagePointFromEvent(e);
     inkPoints.push(end);
-    const kind = drawTool === 'arrowThrow' ? 'throw' : drawTool === 'arrowMove' ? 'move' : drawTool === 'pen' ? 'pen' : drawTool === 'circle' ? 'circle' : 'line';
+    const kind = strokeTool === 'arrowThrow' ? 'throw' : strokeTool === 'arrowMove' ? 'move' : strokeTool === 'pen' ? 'pen' : strokeTool === 'circle' ? 'circle' : 'line';
     const preview = {
       x1: drawingStart.x,
       y1: drawingStart.y,
       x2: end.x,
       y2: end.y,
-      kind, points: inkPoints
+      kind, points: inkPoints,color:nextInkColor
     };
 
     previewDrawingEl.replaceChildren(drawingSvgElement(preview, true));
   }
 
   function endDrawing(e) {
-    if (!drawingStart || drawTool === 'move' || drawTool === 'erase') return;
+    if(shapeGesture&&e.pointerId===shapeGesture.pointerId){e.preventDefault();const g=shapeGesture;shapeGesture=null;try{drawLayer.releasePointerCapture(e.pointerId)}catch{}if(!g.moved&&g.tool==='erase'){rememberInk();drawings=drawings.filter(d=>d.id!==g.id);selectedInkId=null;}renderDrawings();updateCurrentTacticBar();updateOverwriteUI();return;}
+    if(textGesture && e.pointerId===textGesture.pointerId){
+      e.preventDefault();const g=textGesture;textGesture=null;
+      try{drawLayer.releasePointerCapture(e.pointerId)}catch{}
+      if(!g.moved&&g.tool==='erase'){rememberInk();drawings=drawings.filter(d=>d.id!==g.id);selectedTextId=null;}
+      renderDrawings();updateCurrentTacticBar();updateOverwriteUI();return;
+    }
+    if (!drawingStart || !strokeTool) return;
     e.preventDefault();
 
     if(e.pointerId !== inkPointer) return;
@@ -2553,7 +2850,15 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
     const dx = end.x - drawingStart.x;
     const dy = end.y - drawingStart.y;
 
-    if (drawTool === 'pen' ? inkPoints.some(p=>Math.hypot(p.x-drawingStart.x,p.y-drawingStart.y)>.004) : Math.hypot(dx, dy) > .004) {
+    if (strokeTool === 'text') {
+      const point = drawingStart;
+      drawingStart = null; inkPointer = null;
+      try { drawLayer.releasePointerCapture(e.pointerId); } catch {}
+      if (Math.hypot(dx,dy) < .02) { selectedTextId = null; updateTextControls(); openBoardTextEditor(point); }
+      return;
+    }
+
+    if (strokeTool === 'pen' ? inkPoints.some(p=>Math.hypot(p.x-drawingStart.x,p.y-drawingStart.y)>.004) : Math.hypot(dx, dy) > .004) {
       rememberInk();
       drawings.push({
         id: `d-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,
@@ -2561,7 +2866,7 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
         y1: drawingStart.y,
         x2: end.x,
         y2: end.y,
-        kind: drawTool === 'arrowThrow' ? 'throw' : drawTool === 'arrowMove' ? 'move' : drawTool === 'pen' ? 'pen' : drawTool === 'circle' ? 'circle' : 'line', points: clone(inkPoints)
+        kind: strokeTool === 'arrowThrow' ? 'throw' : strokeTool === 'arrowMove' ? 'move' : strokeTool === 'pen' ? 'pen' : strokeTool === 'circle' ? 'circle' : 'line', points: clone(inkPoints), ...(strokeTool==='pen'?{color:nextInkColor}:{})
       });
     }
 
@@ -2579,6 +2884,8 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
   drawLayer.addEventListener('pointermove', moveDrawing);
   drawLayer.addEventListener('pointerup', endDrawing);
   drawLayer.addEventListener('pointercancel', () => {
+    if(shapeGesture){const g=shapeGesture;if(g.moved){drawings=drawings.map(d=>d.id===g.id?g.base:d);inkUndo.pop();}shapeGesture=null;renderDrawings();}
+    if(textGesture){const g=textGesture,d=drawings.find(d=>d.id===g.id);if(d&&g.moved){d.x1=d.x2=g.x;d.y1=d.y2=g.y;inkUndo.pop();}textGesture=null;renderDrawings();}
     drawingStart = null;
     inkPointer=null;
     previewDrawingEl.replaceChildren();
@@ -2589,21 +2896,15 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
     render();
   });
 
-  toggleDrawToolsBtn.addEventListener('click', () => {
-    const willOpen = drawToolbar.classList.contains('compact');
-    drawToolbar.classList.toggle('compact');
-    toggleDrawToolsBtn.classList.toggle('active', willOpen);
-    if (!willOpen) setDrawTool('move');
-  });
-
-  toolArrowMove.addEventListener('click', () => setDrawTool('arrowMove'));
+  // The legacy move-arrow renderer and undo history remain; no new tool entry.
   toolArrowThrow.addEventListener('click', () => setDrawTool('arrowThrow'));
   document.getElementById('toolPen').onclick=()=>setDrawTool('pen');
-  document.getElementById('toolCircle').onclick=()=>setDrawTool('circle');
+
+  document.getElementById('toolText').onclick=()=>setDrawTool('text');
   function travelInk(from,to){if(!from.length)return;to.push(clone(drawings));drawings=from.pop();renderDrawings();updateCurrentTacticBar();updateOverwriteUI();}
   document.getElementById('drawUndo').onclick=()=>travelInk(inkUndo,inkRedo);
   document.getElementById('drawRedo').onclick=()=>travelInk(inkRedo,inkUndo);
-  toolLine.addEventListener('click', () => setDrawTool('line'));
+
   toolErase.addEventListener('click', () => setDrawTool('erase'));
 
   clearDrawingsBtn.addEventListener('click', () => {
@@ -2611,7 +2912,7 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
       showToast('消す描画がありません');
       return;
     }
-    if (!confirm('矢印・線をすべて消しますか？')) return;
+    if (!confirm('描画・文字をすべて消しますか？')) return;
     rememberInk();
     drawings = [];
     renderDrawings();
@@ -2692,6 +2993,7 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
     let moved = false;
 
     el.addEventListener('pointerdown', e => {
+      if (e.isPrimary === false || pointerId !== null) return;
       e.preventDefault();
       pointerId = e.pointerId;
       startClientX = e.clientX;
@@ -3360,7 +3662,8 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
 
   function createTacticImageCanvas() {
     const width = 1080;
-    const boardHeight = Math.round(width / 0.82);
+    const stageBounds=stage.getBoundingClientRect();
+    const boardHeight = Math.round(width * stageBounds.height / stageBounds.width);
     const title = currentScreenshotTitle();
     const setName = currentScreenshotSetName();
     const memo = currentScreenshotMemo();
@@ -3414,10 +3717,11 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
     ctx.fillRect(ox, oy, W, H);
 
     // Court geometry
-    const courtX = ox + W * 0.18;
-    const courtY = oy + H * 0.12;
-    const courtW = W * 0.64;
-    const courtH = H * 0.76;
+    const courtBounds=stage.querySelector('.court-wrap').getBoundingClientRect();
+    const courtX=ox+(courtBounds.left-stageBounds.left)/stageBounds.width*W;
+    const courtY=oy+(courtBounds.top-stageBounds.top)/stageBounds.height*H;
+    const courtW=courtBounds.width/stageBounds.width*W;
+    const courtH=courtBounds.height/stageBounds.height*H;
     const teamH = courtH * 0.40909;
     const mineY = courtY + courtH - teamH;
     const enemyY = courtY;
@@ -3503,9 +3807,21 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
       const x2 = ox + d.x2 * W;
       const y2 = oy + d.y2 * H;
 
-      ctx.strokeStyle = d.kind === 'throw' ? '#2F80ED' : '#59656f';
+      if (d.kind === 'text') {
+        ctx.save();
+        ctx.translate(x1,y1);
+        ctx.scale(W / 1000,H / 1000);
+        ctx.font = `600 ${validTextSize(d.fontSize) * 1.4}px -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.fillStyle = inkColors[validInkColor(d.color)];
+        ctx.strokeText(cleanBoardText(d.text),0,0); ctx.fillText(cleanBoardText(d.text),0,0);
+        ctx.restore();
+        return;
+      }
+
+      ctx.strokeStyle = d.kind === 'pen' && d.color ? inkColors[validInkColor(d.color)] : d.kind === 'throw' ? '#2F80ED' : '#59656f';
       ctx.fillStyle = ctx.strokeStyle;
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 4 * W / stageBounds.width;
       ctx.lineCap = 'round';
 
       ctx.beginPath();
@@ -3515,7 +3831,7 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
       ctx.stroke();
 
       if (d.kind === 'move' || d.kind === 'throw') {
-        drawArrowHead(ctx, x1, y1, x2, y2, 18);
+        drawArrowHead(ctx, x1, y1, x2, y2, 32 * W / stageBounds.width);
       }
     });
 
@@ -3523,8 +3839,10 @@ body.portrait-video[data-view=split] .analysis-layout {grid-template-columns:min
     pieces.forEach(p => {
       if (!showPillows && p.kind === 'pillow') return;
 
-      const cx = ox + p.x * W;
-      const cy = oy + p.y * H;
+      const pieceNode=[...stage.querySelectorAll('.piece')].find(el=>el.dataset.id===p.id);
+      const livePiece=pieceNode?.getBoundingClientRect();
+      const cx=ox+(livePiece?((livePiece.left+livePiece.width/2-stageBounds.left)/stageBounds.width):p.x)*W;
+      const cy=oy+(livePiece?((livePiece.top+livePiece.height/2-stageBounds.top)/stageBounds.height):p.y)*H;
 
       if (p.kind === 'pillow') {
         const pw = 24;
@@ -3850,7 +4168,7 @@ get draftEnemies(){return draftEnemies;}, set draftEnemies(value){draftEnemies=v
 get draftSlots(){return draftSlots;}, set draftSlots(value){draftSlots=value;},
 get memberEditorTeam(){return memberEditorTeam;}, set memberEditorTeam(value){memberEditorTeam=value;},
 get currentTacticId(){return currentTacticId;}, set currentTacticId(value){currentTacticId=value;},
-applyOwnTeam,applyOwnMemberSet,refreshMemberDrafts,applyEnemyTeam,buildCurrentLineupSlots,currentBoardSnapshot,activeMemberSet,selectMemberSet,applyBoardSnapshot,renderLineupModal,updateCurrentTacticBar,updateOverwriteUI,showToast,ownPositionIds,enemyPositionIds,lineupSlotIds,enemyLineupSlotIds,stage,drawToolbar
+applyOwnTeam,applyOwnMemberSet,refreshMemberDrafts,applyEnemyTeam,buildCurrentLineupSlots,currentBoardSnapshot,activeMemberSet,selectMemberSet,applyBoardSnapshot,renderLineupModal,updateCurrentTacticBar,updateOverwriteUI,showToast,ownPositionIds,enemyPositionIds,lineupSlotIds,enemyLineupSlotIds,stage,drawToolbar,createTacticImageCanvas
 };
   window.MakuraAppBridge = {
     exportCloudData,
@@ -3874,7 +4192,7 @@ applyOwnTeam,applyOwnMemberSet,refreshMemberDrafts,applyEnemyTeam,buildCurrentLi
 </script>
 
 
-<script src="analysis.js?v=0.58.6"></script>
+<script src="analysis.js?v=0.59.8"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js";
@@ -4165,6 +4483,7 @@ applyOwnTeam,applyOwnMemberSet,refreshMemberDrafts,applyEnemyTeam,buildCurrentLi
     openModal() { cloudModal.hidden = false; }
   };
 </script>
+
 
 <script>
   if ('serviceWorker' in navigator) {

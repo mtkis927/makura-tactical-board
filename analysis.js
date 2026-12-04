@@ -587,9 +587,21 @@
     }
     select.replaceChildren(...options);select.value=value;
   }
+  function fitBoardTeamChoices() {
+    const canvas=document.createElement('canvas'), context=canvas.getContext('2d');
+    for(const id of ['boardOwnTeamSelect','boardEnemyTeamSelect']) {
+      const select=$(id); if(!select) continue;
+      const style=getComputedStyle(select); context.font=style.font;
+      const label=select.selectedOptions[0]?.textContent||'';
+      const width=Math.min(160,Math.max(72,Math.ceil(context.measureText(label).width)+70));
+      select.style.setProperty('--team-choice-width',`${width}px`);
+    }
+  }
+  window.addEventListener('resize',fitBoardTeamChoices);
   function renderBoardTeams() {
     teamOptions($('boardOwnTeamSelect'),'mine',selection('mine'));
     teamOptions($('boardEnemyTeamSelect'),'enemy',selection('enemy'));
+    fitBoardTeamChoices();
   }
   function targetFor(team) {
     const id=selection(team), source=sources(team).find(item=>item.id===id);

@@ -1,7 +1,7 @@
-const CACHE_NAME = 'makura-tactical-board-v0586-versioned-script-20261116';
+const CACHE_NAME = 'makura-tactical-board-v0598-release-20261204';
 const APP_SHELL = [
-  './index.html?v=0.58.6',
-  './analysis.js?v=0.58.6',
+  './index.html?v=0.59.8',
+  './analysis.js?v=0.59.8',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -33,18 +33,18 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(new URL('./', self.location.href).pathname)) return;
 
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html?v=0.58.6', copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html?v=0.59.8', copy));
           return response;
         })
         .catch(() =>
-          caches.open(CACHE_NAME).then(cache => cache.match('./index.html?v=0.58.6'))
+          caches.open(CACHE_NAME).then(cache => cache.match('./index.html?v=0.59.8'))
         )
     );
     return;
